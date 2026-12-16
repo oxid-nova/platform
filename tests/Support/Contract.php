@@ -18,7 +18,9 @@ final class Contract
      */
     public static function responseErrors(string $operationId, RuntimeResponse $response): string
     {
-        return self::text(MerchantApi::version1()->responseErrors($operationId, $response->status, $response->json()));
+        $errors = MerchantApi::version1()->responseErrors($operationId, $response->status, $response->document());
+
+        return self::text($errors);
     }
 
     /**
@@ -30,7 +32,7 @@ final class Contract
             return 'Content-Type is ' . ($response->headers['content-type'] ?? 'missing');
         }
 
-        return self::text(MerchantApi::version1()->problemErrors($response->json()));
+        return self::text(MerchantApi::version1()->problemErrors($response->document()));
     }
 
     /**

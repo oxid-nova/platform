@@ -30,6 +30,15 @@ final readonly class RuntimeResponse
     }
 
     /**
+     * The body with objects for JSON objects, for a check against a schema: as an array, an empty JSON
+     * object is the same as an empty list.
+     */
+    public function document(): mixed
+    {
+        return json_decode($this->body, false, 512, JSON_THROW_ON_ERROR);
+    }
+
+    /**
      * @return string a text member of the JSON body
      */
     public function text(string $member): string

@@ -558,12 +558,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "dc0f9c0f6d827ef02e02eb12441a884fd992fabf"
+                "reference": "c77d66604d66c31ec726caaba2869ff917d6fd19"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/dc0f9c0f6d827ef02e02eb12441a884fd992fabf",
-                "reference": "dc0f9c0f6d827ef02e02eb12441a884fd992fabf",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/c77d66604d66c31ec726caaba2869ff917d6fd19",
+                "reference": "c77d66604d66c31ec726caaba2869ff917d6fd19",
                 "shasum": ""
             },
             "require": {
@@ -626,7 +626,7 @@
                 "source": "https://github.com/oxid-nova/kernel/tree/sprint-04-auth",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-16T21:12:52+00:00"
+            "time": "2026-12-16T21:34:38+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
