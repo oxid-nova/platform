@@ -1,0 +1,25 @@
+# Builds the runtime image and tests the running container on MySQL and on PostgreSQL.
+# The image is not pushed to a registry (owner decision, sprint 03).
+name: Container
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  container:
+    runs-on: ubuntu-latest
+    env:
+      # Composer reads the package repositories on GitHub; the workflow token prevents the anonymous rate limit.
+      # The image build gets it as a build secret; it is not stored in the image.
+      COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oxid-nova/quality/.github/actions/tools-image@tools-2
+        with:
+          php-version: '8.4'
+      - run: ./bin/container-test.sh

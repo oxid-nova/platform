@@ -20,7 +20,7 @@ final class RuntimeContainerTest extends TestCase
         $response = (new Runtime())->request('GET', '/v1/health');
 
         self::assertSame(200, $response->status, $response->body);
-        self::assertSame('', Contract::violationsOfResponse('/v1/health', 'get', $response));
+        self::assertSame('', Contract::violationsOfResponse('/health', 'get', $response));
         self::assertSame('healthy', $response->json()['status'] ?? null);
     }
 

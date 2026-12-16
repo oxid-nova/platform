@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Builds the platform runtime image from composer.json and composer.lock of this package.
 #
-#   ./bin/build-image.sh       the last line of the output is the image name: oxid-nova/platform:<kernel>-d<domain>
+#   ./bin/build-image.sh       standard output is the image name: oxid-nova/platform:<kernel>-d<domain>
 #
 # The image tag names the kernel version and the version of the domain packages in composer.lock. A runtime
 # without a domain package has the domain part "d0" (provisional, sprint 03).

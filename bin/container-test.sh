@@ -17,7 +17,7 @@ case "${1:-all}" in
     *) echo "Usage: $0 [mysql|postgresql]" >&2; exit 2 ;;
 esac
 
-IMAGE="$(./bin/build-image.sh | tail -n 1)"
+IMAGE="$(./bin/build-image.sh)"
 LOG="$(mktemp)"
 FAILED=""
 
