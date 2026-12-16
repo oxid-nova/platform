@@ -23,13 +23,11 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/kernel": "^0.1"
+        "oxid-nova/kernel": "dev-sprint-04-auth"
     },
     "require-dev": {
-        "opis/json-schema": "^2.6",
-        "oxid-nova/platform-contracts": "^1.0",
-        "oxid-nova/quality": "^1.2",
-        "symfony/yaml": "^7.4"
+        "oxid-nova/platform-contracts": "dev-sprint-04-auth",
+        "oxid-nova/quality": "dev-sprint-04-gate"
     },
     "autoload": {
         "psr-4": {
@@ -54,5 +52,7 @@
         "allow-plugins": {
             "symfony/runtime": true
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }
