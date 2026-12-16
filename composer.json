@@ -1,0 +1,39 @@
+{
+    "name": "oxid-nova/platform",
+    "description": "The platform runtime image: the thin composer.json that names the kernel and the domain packages, the build file and the deployment templates.",
+    "type": "project",
+    "license": "proprietary",
+    "repositories": [
+        {
+            "type": "vcs",
+            "url": "https://github.com/oxid-nova/quality"
+        }
+    ],
+    "require": {
+        "php": "^8.4"
+    },
+    "require-dev": {
+        "oxid-nova/quality": "dev-sprint-01-gates"
+    },
+    "autoload": {
+        "psr-4": {
+            "OxidNova\\Platform\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "OxidNova\\Platform\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "phpcs": "pre-commit-check --gate=phpcs",
+        "phpstan": "pre-commit-check --gate=phpstan",
+        "phpmd": "pre-commit-check --gate=phpmd",
+        "dead-code": "pre-commit-check --gate=dead-code",
+        "boundaries": "pre-commit-check --gate=boundaries",
+        "test": "pre-commit-check --gate=unit --gate=integration"
+    },
+    "config": {
+        "sort-packages": true
+    }
+}
