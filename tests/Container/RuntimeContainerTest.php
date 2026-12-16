@@ -60,7 +60,7 @@ final class RuntimeContainerTest extends TestCase
         self::assertArrayNotHasKey('x-powered-by', $response->headers);
     }
 
-    public function testSameRequestToOneWorkerGivesTheSameResponseEachTime(): void
+    public function testSameRequestGivesTheSameResponseEachTime(): void
     {
         $runtime = new Runtime();
         $bodies = [];

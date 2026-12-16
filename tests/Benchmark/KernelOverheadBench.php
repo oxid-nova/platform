@@ -9,10 +9,10 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * Kernel overhead of one request in worker mode: routing, container, one database round trip (the health
- * check), JSON response. Measured through HTTP against the running image with one worker.
+ * check), JSON response. Measured through HTTP against the running image, one request after the other.
  *
  * Budget: p95 not more than 20 ms. The value is provisional: the architecture document leaves the kernel
- * overhead open (open item O-06). The run also sends enough requests to make the worker restart, so that
+ * overhead open (open item O-06). The run also sends more requests than one worker serves before it restarts, so that
  * "bin/container-test.sh" can count the kernel boots in the container log.
  */
 final class KernelOverheadBench extends TestCase

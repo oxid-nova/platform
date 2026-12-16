@@ -34,7 +34,6 @@ services:
     profiles: [mysql]
     environment:
       DATABASE_URL: mysql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql:3306/nova
-      PLATFORM_WORKER_COUNT:
     depends_on:
       mysql:
         condition: service_healthy
@@ -44,7 +43,6 @@ services:
     profiles: [postgresql]
     environment:
       DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
-      PLATFORM_WORKER_COUNT:
     depends_on:
       postgresql:
         condition: service_healthy

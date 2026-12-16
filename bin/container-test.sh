@@ -24,7 +24,6 @@ FAILED=""
 # The compose file reads these. The password lives only for this run.
 export PLATFORM_IMAGE="$IMAGE"
 export PLATFORM_PORT=18080
-export PLATFORM_WORKER_COUNT=1
 PLATFORM_DB_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 export PLATFORM_DB_PASSWORD
 
@@ -46,6 +45,7 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
+        grep -E "^(KernelOverheadBench|workers):" "$LOG.out" || true
         return 0
     fi
     echo "[FAIL] $name"
@@ -81,13 +81,15 @@ migrations_end_before_the_first_worker_starts() {
     test -n "$migrated" && test -n "$started" && test "$migrated" -lt "$started"
 }
 
-# One worker, a restart after each 500 requests, about 1,300 requests in this run: three kernel boots.
+# The container runs with the default worker settings: two workers for each CPU core, a restart after each
+# 500 requests. This run sends about 1,300 requests, so not more than three workers restart.
 # A boot for each request would give more than a thousand.
 kernel_boots_one_time_for_each_worker_start() {
+    workers="$(($(compose exec -T "runtime-$ENGINE" nproc) * 2))"
     compose logs --no-color --no-log-prefix "runtime-$ENGINE" >"$LOG" 2>&1
     boots="$(grep -c "worker started" "$LOG")"
-    echo "kernel boots: $boots"
-    test "$boots" -ge 2 && test "$boots" -le 4
+    echo "workers: $workers, kernel boots: $boots"
+    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 3))"
 }
 
 stops_without_an_error() {
@@ -106,7 +108,6 @@ for ENGINE in $ENGINES; do
     check "$ENGINE: root file system is read-only" root_file_system_is_read_only
     check "$ENGINE: container suite" phpunit_suite Container
     check "$ENGINE: benchmark" phpunit_suite Benchmark
-    grep "KernelOverheadBench:" "$LOG.out" || true
     check "$ENGINE: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
     check "$ENGINE: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
     check "$ENGINE: graceful stop" stops_without_an_error
