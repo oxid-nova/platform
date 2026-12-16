@@ -13,7 +13,7 @@
         "php": "^8.4"
     },
     "require-dev": {
-        "oxid-nova/quality": "dev-sprint-01-gates"
+        "oxid-nova/quality": "^1.0"
     },
     "autoload": {
         "psr-4": {

@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "82f2d74c7a480752db54030d9d6ec141",
+    "content-hash": "c992e0167b7dcd08982cce06c82cc69f",
     "packages": [],
     "packages-dev": [
         {
@@ -207,16 +207,16 @@
         },
         {
             "name": "oxid-nova/quality",
-            "version": "dev-sprint-01-gates",
+            "version": "1.0.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/quality.git",
-                "reference": "fee2c0c6c7b26248428ea3f9c102d68603e88ab4"
+                "reference": "454677a874e8584ef7afd797598a0de23eb260f5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/fee2c0c6c7b26248428ea3f9c102d68603e88ab4",
-                "reference": "fee2c0c6c7b26248428ea3f9c102d68603e88ab4",
+                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/454677a874e8584ef7afd797598a0de23eb260f5",
+                "reference": "454677a874e8584ef7afd797598a0de23eb260f5",
                 "shasum": ""
             },
             "require": {
@@ -251,7 +251,7 @@
                 "source": "https://github.com/oxid-nova/quality/tree/tools-1",
                 "issues": "https://github.com/oxid-nova/quality/issues"
             },
-            "time": "2026-12-16T14:57:36+00:00"
+            "time": "2026-12-16T15:27:45+00:00"
         },
         {
             "name": "pdepend/pdepend",
@@ -3177,9 +3177,7 @@
     ],
     "aliases": [],
     "minimum-stability": "stable",
-    "stability-flags": {
-        "oxid-nova/quality": 20
-    },
+    "stability-flags": {},
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
