@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "21044d0be053abaa87177f0b532b69b0",
+    "content-hash": "d607f184a74d7503aeddfd88c8e157df",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -361,22 +361,22 @@
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "dev-sprint-03-kernel",
+            "version": "0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "12f4c1d9678d72c85bb95037bea2fdc83ab31219"
+                "reference": "b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/12f4c1d9678d72c85bb95037bea2fdc83ab31219",
-                "reference": "12f4c1d9678d72c85bb95037bea2fdc83ab31219",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b",
+                "reference": "b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
-                "oxid-nova/kernel-contracts": "dev-sprint-03-kernel",
+                "oxid-nova/kernel-contracts": "^0.1",
                 "php": "^8.4",
                 "symfony/console": "^7.4",
                 "symfony/framework-bundle": "^7.4",
@@ -385,7 +385,7 @@
             "require-dev": {
                 "opis/json-schema": "^2.6",
                 "oxid-nova/platform-contracts": "^1.0",
-                "oxid-nova/quality": "dev-sprint-03-gate",
+                "oxid-nova/quality": "^1.2",
                 "symfony/yaml": "^8.1"
             },
             "bin": [
@@ -432,23 +432,23 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/sprint-03-kernel",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.1.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-16T18:36:49+00:00"
+            "time": "2026-12-16T19:22:10+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
-            "version": "dev-sprint-03-kernel",
+            "version": "0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel-contracts.git",
-                "reference": "ee3ceddbe04d1cae71304792dd0cb406f33fc025"
+                "reference": "534a3f901ab752757ab669be7271c93180356bb5"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/ee3ceddbe04d1cae71304792dd0cb406f33fc025",
-                "reference": "ee3ceddbe04d1cae71304792dd0cb406f33fc025",
+                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/534a3f901ab752757ab669be7271c93180356bb5",
+                "reference": "534a3f901ab752757ab669be7271c93180356bb5",
                 "shasum": ""
             },
             "require": {
@@ -496,10 +496,10 @@
             ],
             "description": "PHP interfaces between the kernel and the domain modules.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel-contracts/tree/sprint-03-kernel",
+                "source": "https://github.com/oxid-nova/kernel-contracts/tree/0.1.0",
                 "issues": "https://github.com/oxid-nova/kernel-contracts/issues"
             },
-            "time": "2026-12-16T18:16:00+00:00"
+            "time": "2026-12-16T19:18:14+00:00"
         },
         {
             "name": "psr/cache",
@@ -3541,16 +3541,16 @@
         },
         {
             "name": "oxid-nova/quality",
-            "version": "dev-sprint-03-gate",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/quality.git",
-                "reference": "b9bb9a4abea490e6b7d8b83377b61c14229c1a0f"
+                "reference": "73b671fc30f2ecc66ef1406ccf6a48b11a29a6db"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/b9bb9a4abea490e6b7d8b83377b61c14229c1a0f",
-                "reference": "b9bb9a4abea490e6b7d8b83377b61c14229c1a0f",
+                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/73b671fc30f2ecc66ef1406ccf6a48b11a29a6db",
+                "reference": "73b671fc30f2ecc66ef1406ccf6a48b11a29a6db",
                 "shasum": ""
             },
             "require": {
@@ -3582,10 +3582,10 @@
             ],
             "description": "Shared quality gate of the oxid-nova packages: rule sets, the gate script, the dependency gate and the repository template.",
             "support": {
-                "source": "https://github.com/oxid-nova/quality/tree/sprint-03-gate",
+                "source": "https://github.com/oxid-nova/quality/tree/tools-2",
                 "issues": "https://github.com/oxid-nova/quality/issues"
             },
-            "time": "2026-12-16T18:26:01+00:00"
+            "time": "2026-12-16T19:17:55+00:00"
         },
         {
             "name": "pdepend/pdepend",
@@ -5744,12 +5744,9 @@
         }
     ],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "oxid-nova/kernel": 20,
-        "oxid-nova/quality": 20
-    },
-    "prefer-stable": true,
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"
