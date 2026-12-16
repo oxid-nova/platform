@@ -13,5 +13,12 @@
         <testsuite name="Integration">
             <directory>tests/Integration</directory>
         </testsuite>
+        <!-- These two suites need the running image. Run them with bin/container-test.sh, not with the gate. -->
+        <testsuite name="Container">
+            <directory>tests/Container</directory>
+        </testsuite>
+        <testsuite name="Benchmark">
+            <directory suffix="Bench.php">tests/Benchmark</directory>
+        </testsuite>
     </testsuites>
 </phpunit>

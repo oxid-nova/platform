@@ -8,7 +8,7 @@
 # This file is the same in every oxid-nova package. Change it in oxid-nova/quality (template/bin), not here.
 set -eu
 
-TOOLS_REF="tools-1"
+TOOLS_REF="tools-2"
 PHP_VERSION="${PHP_VERSION:-8.4}"
 IMAGE="oxid-nova/quality-tools:${TOOLS_REF}-php${PHP_VERSION}"
 GATE="${GATE:-vendor/bin/pre-commit-check}"

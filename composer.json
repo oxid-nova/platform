@@ -7,13 +7,29 @@
         {
             "type": "vcs",
             "url": "https://github.com/oxid-nova/quality"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/oxid-nova/kernel"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/oxid-nova/kernel-contracts"
+        },
+        {
+            "type": "vcs",
+            "url": "https://github.com/oxid-nova/platform-contracts"
         }
     ],
     "require": {
-        "php": "^8.4"
+        "php": "^8.4",
+        "oxid-nova/kernel": "dev-sprint-03-kernel"
     },
     "require-dev": {
-        "oxid-nova/quality": "^1.0"
+        "opis/json-schema": "^2.6",
+        "oxid-nova/platform-contracts": "^1.0",
+        "oxid-nova/quality": "dev-sprint-03-gate",
+        "symfony/yaml": "^7.4"
     },
     "autoload": {
         "psr-4": {
@@ -34,6 +50,11 @@
         "test": "pre-commit-check --gate=unit --gate=integration"
     },
     "config": {
-        "sort-packages": true
-    }
+        "sort-packages": true,
+        "allow-plugins": {
+            "symfony/runtime": true
+        }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }
