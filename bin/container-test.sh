@@ -58,7 +58,7 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        grep -E "^(KernelOverheadBench|AuthOverheadBench|workers|seeded clients):" "$LOG.out" || true
+        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|workers|seeded clients):" "$LOG.out" || true
         return 0
     fi
     echo "[FAIL] $name"
@@ -66,9 +66,10 @@ check() {
     FAILED="$FAILED $(echo "$name" | tr ' ' '_')"
 }
 
+# The URL names the host "localhost": the web server refuses a request whose host is not in the TLS handshake.
 phpunit_suite() {
     docker run --rm --network host --user "$(id -u):$(id -g)" \
-        --env "PLATFORM_URL=https://127.0.0.1:${PLATFORM_PORT}" --env PLATFORM_CERTIFICATES=/certificates \
+        --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" --env PLATFORM_CERTIFICATES=/certificates \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
         oxid-nova/quality-tools:tools-2-php8.4 vendor/bin/phpunit --testsuite "$1"
@@ -173,7 +174,8 @@ check "no mutual TLS and no override: the start stops" start_fails "needs mutual
 check "no database: the start stops before the web server" \
     start_fails "kernel:migrate" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env "DATABASE_URL=$NO_DATABASE"
 check "unsupported engine: the start stops before the web server" \
-    start_fails "kernel:migrate" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env "DATABASE_URL=mariadb://nova:none@127.0.0.1:9/nova"
+    start_fails "UnsupportedDatabase" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 \
+    --env "DATABASE_URL=mariadb://nova:none@127.0.0.1:9/nova"
 
 for ENGINE in $ENGINES; do
     DATABASE="$ENGINE"

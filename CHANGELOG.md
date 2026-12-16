@@ -2,6 +2,18 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.2.0 — 2026-12-16
+
+- Kernel 0.2.0: mutual TLS, access tokens, scopes, plugin registry, audit log.
+- `bin/dev-certificates.sh`: makes a development certificate authority, the certificate of the runtime and
+  client certificates. Development and tests only.
+- `deploy/compose.yaml`: the API is on port 8443 with mutual TLS; the certificate folder is mounted read-only.
+  New variable `PLATFORM_CERTIFICATES`.
+- Container tests: TLS handshake refusals, the API flow with real certificates, the health listener, the
+  development override, a request header that tries to give the fingerprint of another client.
+- Benchmark `AuthOverheadBench`: authentication adds not more than 5 ms at the 95th percentile, with 10,000
+  clients in the registry (provisional budget).
+
 ## 0.1.0 — 2026-12-16
 
 - `composer.json` requires `oxid-nova/kernel`. No domain package yet.

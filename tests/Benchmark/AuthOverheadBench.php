@@ -37,7 +37,7 @@ final class AuthOverheadBench extends TestCase
         } while (count($plain) < self::MEASURED_REQUESTS);
         $added = self::p95($authenticated) - self::p95($plain);
         $report = sprintf(
-            "AuthOverheadBench: %d pairs, p95 without token %.2f, with token %.2f, added %.2f ms; budget %.0f ms\n",
+            "\nAuthOverheadBench: %d pairs, p95 without token %.2f, with token %.2f, added %.2f ms; budget %.0f ms\n",
             self::MEASURED_REQUESTS,
             self::p95($plain),
             self::p95($authenticated),

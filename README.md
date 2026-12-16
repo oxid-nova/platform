@@ -19,23 +19,39 @@ image that is not committed.
 Run it for development (not for production: see the comment in `deploy/compose.yaml`):
 
 ```sh
-cp deploy/.env.dist deploy/.env       # then set each value; deploy/.env is ignored by git
+./bin/dev-certificates.sh deploy/certificates operator    # development CA, runtime and client certificates
+cp deploy/.env.dist deploy/.env                           # then set each value; deploy/.env is ignored by git
 docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql up --wait
-curl http://127.0.0.1:8080/v1/health
-docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql down
+docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql exec runtime-mysql \
+    vendor/bin/kernel client:create operator /run/platform/tls/operator.pem --scope=plugins:read --scope=plugins:write
 ```
 
-The profile `postgresql` starts the runtime with PostgreSQL. The container runs as user 10001 with a read-only
-root file system. It applies the migrations before the web server starts; a failed migration stops the start.
+The profile `postgresql` starts the runtime with PostgreSQL (the service is then `runtime-postgresql`).
+The API listens on `https://localhost:8443` with mutual TLS. Use the host name `localhost`, not `127.0.0.1`:
+the web server refuses a request whose host is not in the TLS handshake.
+
+```sh
+TLS="--cacert deploy/certificates/ca.pem --cert deploy/certificates/operator.pem --key deploy/certificates/operator.key"
+curl $TLS https://localhost:8443/v1/health
+curl $TLS -d grant_type=client_credentials -d client_id=operator https://localhost:8443/v1/oauth/token
+curl $TLS -H "Authorization: Bearer <access_token>" https://localhost:8443/v1/plugins
+```
+
+The container runs as user 10001 with a read-only root file system. It applies the migrations before the web
+server starts; a failed migration stops the start. Without the TLS files it does not start.
 
 | Variable of the image | Default | Meaning |
 | --------------------- | ------- | ------- |
 | `DATABASE_URL` | none, required | `mysql://…` (MySQL 8.4 or later) or `postgresql://…` (PostgreSQL 16 or later) |
+| `PLATFORM_TLS_CERTIFICATE`, `PLATFORM_TLS_KEY` | none, required | Certificate and key of the runtime (files) |
+| `PLATFORM_TLS_CLIENT_CA` | none, required | Certificate authority that signs the client certificates (file) |
+| `PLATFORM_TOKEN_LIFETIME` | `3600` | Seconds until an access token expires |
+| `PLATFORM_DEV_API_WITHOUT_MTLS` | not set | `1`: start without the TLS files, API on plain HTTP port 8080. Development only; only operations without security answer |
 | `FRANKENPHP_LOOP_MAX` | `500` | A worker restarts after this number of requests |
 | `PHP_MEMORY_LIMIT` | `256M` | Memory limit of each worker |
 | `PLATFORM_WORKER_COUNT` | `0` | Number of workers; `0` = two for each CPU core |
 
-The three worker values are provisional until the load test.
+The three worker values and the token lifetime are provisional.
 
 ## Development
 
