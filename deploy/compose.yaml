@@ -1,0 +1,84 @@
+# Development deployment of the platform runtime: one runtime container and one database.
+# Select the database engine with a profile:
+#
+#   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql up --wait
+#   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile postgresql up --wait
+#
+# deploy/.env.dist names the variables. Build the image first: ./bin/build-image.sh
+# Not for production: the database has no backup and no replication, and the API port has no mutual TLS,
+# so it is published on the loopback interface only.
+
+x-runtime: &runtime
+  image: ${PLATFORM_IMAGE:?Set PLATFORM_IMAGE to the image name that bin/build-image.sh prints}
+  # The image is immutable. Only /tmp is writable, and it is in memory.
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  ports:
+    - "127.0.0.1:${PLATFORM_PORT:?Set PLATFORM_PORT}:8080"
+  # Readiness: the web server starts only after the migrations, and the runtime reports "healthy".
+  healthcheck:
+    test: ["CMD", "platform-healthcheck", "ready"]
+    interval: 2s
+    timeout: 3s
+    retries: 5
+    start_period: 60s
+  # Graceful shutdown: the web server ends the running requests (25 s) before the container is killed.
+  stop_grace_period: 30s
+
+services:
+  runtime-mysql:
+    <<: *runtime
+    profiles: [mysql]
+    environment:
+      DATABASE_URL: mysql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql:3306/nova
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  runtime-postgresql:
+    <<: *runtime
+    profiles: [postgresql]
+    environment:
+      DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
+    depends_on:
+      postgresql:
+        condition: service_healthy
+
+  mysql:
+    image: mysql:8.4
+    profiles: [mysql]
+    environment:
+      MYSQL_DATABASE: nova
+      MYSQL_USER: nova
+      MYSQL_PASSWORD: ${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}
+      MYSQL_RANDOM_ROOT_PASSWORD: "yes"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    # A TCP connection: the server of the first initialisation listens on the socket only.
+    healthcheck:
+      test: ["CMD-SHELL", "MYSQL_PWD=\"$$MYSQL_PASSWORD\" mysql --host=127.0.0.1 --user=nova --execute='SELECT 1' nova"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+  postgresql:
+    image: postgres:16
+    profiles: [postgresql]
+    environment:
+      POSTGRES_DB: nova
+      POSTGRES_USER: nova
+      POSTGRES_PASSWORD: ${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=nova", "--dbname=nova"]
+      interval: 3s
+      timeout: 5s
+      retries: 40
+
+volumes:
+  mysql-data:
+  postgresql-data:
