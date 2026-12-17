@@ -2,7 +2,7 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
-## 0.2.0 — 2026-12-16
+## 0.2.0 — 2026-12-17
 
 - Kernel 0.2.0: mutual TLS, access tokens, scopes, plugin registry, audit log.
 - `bin/dev-certificates.sh`: makes a development certificate authority, the certificate of the runtime and
