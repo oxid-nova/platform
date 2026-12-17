@@ -73,12 +73,58 @@ final class LifecycleFlowTest extends TestCase
         $nodeA->request('GET', '/v1/plugins/' . $id, $operator);
         $nodeB->request('GET', '/v1/plugins/' . $id, $operator);
 
-        $responses = Runtime::atTheSameTime($nodeA, $nodeB, 'POST', '/v1/plugins/' . $id . '/enable', $operator);
+        $enable = '/v1/plugins/' . $id . '/enable';
+        $responses = Runtime::atTheSameTime($nodeA, $nodeB, 'POST', [$enable, $enable], $operator);
 
         $statuses = [$responses[0]->status, $responses[1]->status];
         sort($statuses);
         self::assertSame([200, 409], $statuses);
         self::assertSame('enabled', $nodeA->request('GET', '/v1/plugins/' . $id, $operator)->json()['state']);
+    }
+
+    /**
+     * The guard and the removal are one transaction with a lock (requirements review after sprint 05,
+     * finding F-5). Without the lock both requests see the other handler and both pass. A race does not
+     * show in each run, so the test repeats it.
+     */
+    public function testTwoNodesCannotUninstallTheTwoLastHandlersOfAClosedHookAtTheSameTime(): void
+    {
+        $nodeA = new Runtime('operator');
+        $nodeB = new Runtime('operator', Runtime::NODE_B);
+        $operator = $nodeA->bearer('operator');
+        $hooks = [['hook' => 'payment.void@1', 'endpoint' => '/hooks/payment/void']];
+        for ($round = 1; $round <= 10; $round++) {
+            $first = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-a-' . $round, $hooks);
+            $second = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-b-' . $round, $hooks);
+            self::assertSame(200, $nodeA->request('POST', $first . '/enable', $operator)->status);
+            self::assertSame(200, $nodeB->request('POST', $second . '/enable', $operator)->status);
+
+            $responses = Runtime::atTheSameTime($nodeA, $nodeB, 'DELETE', [$first, $second], $operator);
+
+            $statuses = [$responses[0]->status, $responses[1]->status];
+            sort($statuses);
+            self::assertSame([204, 409], $statuses, 'Round ' . $round . ': one handler must stay.');
+            // The handler that stayed is disabled and removed, so that the next round starts without one.
+            $kept = $responses[0]->status === 409 ? $first : $second;
+            self::assertSame(200, $nodeA->request('POST', $kept . '/disable', $operator)->status);
+            self::assertSame(204, $nodeA->request('DELETE', $kept, $operator)->status);
+        }
+    }
+
+    public function testNameThatIsLongerThanTheRegistryHoldsIsRefusedWithTheField(): void
+    {
+        $runtime = new Runtime('operator');
+
+        $response = $runtime->request('POST', '/v1/plugins', $runtime->bearer('operator'), [
+            'name' => str_repeat('a', 191),
+            'version' => '1.0.0',
+            'base_url' => 'https://merchant.internal:8443',
+            'manifest' => ['api' => 'v1'],
+        ]);
+
+        self::assertSame(422, $response->status, $response->body);
+        self::assertSame('', Contract::problemErrors($response));
+        self::assertStringContainsString('"field":"\\/name"', $response->body);
     }
 
     public function testOnlyEnabledHandlerOfTheClosedPaymentHookIsNotUninstalled(): void

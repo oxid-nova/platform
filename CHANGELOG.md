@@ -2,6 +2,24 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.4.0 — 2026-12-17
+
+- Kernel 0.4.0: event bus with outbox, the first event `plugin.state_changed@1`, queue metrics in
+  `GET /v1/health`, the RabbitMQ transport with the relay worker.
+- **New required variable `PLATFORM_INSTANCE_ID`** in `deploy/.env`. The runtime does not start without it.
+- `deploy/compose.yaml`: the profiles `amqp-mysql` and `amqp-postgresql` start RabbitMQ 4 and the relay worker
+  (the runtime image with the start command `vendor/bin/kernel outbox:relay`). New variables
+  `MESSENGER_TRANSPORT_DSN`, `PLATFORM_AMQP_PASSWORD` and `PLATFORM_TOKEN_LIFETIME`.
+- `bin/container-test.sh` runs each engine with the database transport and with RabbitMQ, and reads the events
+  from the transport. New start checks: no instance ID, unsupported transport.
+- Container tests: the queue metrics on both transports; two nodes cannot uninstall the two last handlers of a
+  closed hook at the same time; a plugin name of more than 190 characters answers 422.
+- Benchmark `OutboxThroughputBench`: 300 events in not more than 60 seconds; with RabbitMQ a queue lag of not
+  more than 10 seconds (start values of the triggers T-1 and T-2, provisional). The benchmark data holds
+  100,000 events in the table of each transport.
+- `.env.dist` and `deploy/.env.dist` name every variable; a test compares them with their readers.
+- The package uses the tools image `tools-3`.
+
 ## 0.3.0 — 2026-12-17
 
 - Kernel 0.3.0: enable, disable and uninstall of a plugin on a live system; the credentials of a merchant

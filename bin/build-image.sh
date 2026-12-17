@@ -17,7 +17,7 @@ GATE=true ./bin/pre-commit-check.sh >&2
 
 lock_value() {
     docker run --rm --user "$(id -u):$(id -g)" --volume "$PWD:/package:ro" --workdir /package \
-        oxid-nova/quality-tools:tools-2-php8.4 php -r '
+        oxid-nova/quality-tools:tools-3-php8.4 php -r '
             $packages = json_decode((string) file_get_contents("composer.lock"), true)["packages"];
             $versions = array_column($packages, "version", "name");
             $domain = array_unique(array_filter(

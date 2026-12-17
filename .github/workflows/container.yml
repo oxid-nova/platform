@@ -19,7 +19,7 @@ jobs:
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
     steps:
       - uses: actions/checkout@v4
-      - uses: oxid-nova/quality/.github/actions/tools-image@tools-2
+      - uses: oxid-nova/quality/.github/actions/tools-image@tools-3
         with:
           php-version: '8.4'
       - run: ./bin/container-test.sh

@@ -9,9 +9,9 @@ use RuntimeException;
 
 /**
  * HTTP client for the running platform runtime container. "bin/container-test.sh" starts the container,
- * makes the development certificates, and gives three environment variables: PLATFORM_URL (the API listener),
- * PLATFORM_URL_NODE_B (the API listener of a second node on the same database) and PLATFORM_CERTIFICATES
- * (the folder of the certificates).
+ * makes the development certificates, and gives four environment variables: PLATFORM_URL (the API listener),
+ * PLATFORM_URL_NODE_B (the API listener of a second node on the same database), PLATFORM_CERTIFICATES
+ * (the folder of the certificates) and PLATFORM_TRANSPORT (the transport of the event bus).
  */
 final class Runtime
 {
@@ -60,19 +60,19 @@ final class Runtime
     }
 
     /**
-     * Sends the same request without a body over two connections at the same time.
+     * Sends a request without a body over each of two connections at the same time.
      *
      * @param non-empty-string $method
-     * @param non-empty-string $path
+     * @param array{non-empty-string, non-empty-string} $paths the path for the first and for the second connection
      * @param array<string, string> $headers
      *
      * @return array{RuntimeResponse, RuntimeResponse} the response of each connection
      */
-    public static function atTheSameTime(self $first, self $second, string $method, string $path, array $headers): array
+    public static function atTheSameTime(self $first, self $second, string $method, array $paths, array $headers): array
     {
         $both = curl_multi_init();
-        foreach ([$first, $second] as $runtime) {
-            $runtime->prepare($method, $path, $headers, null);
+        foreach ([$first, $second] as $position => $runtime) {
+            $runtime->prepare($method, $paths[$position], $headers, null);
             curl_multi_add_handle($both, $runtime->connection);
         }
         do {
@@ -146,6 +146,37 @@ final class Runtime
 
     /**
      * @return non-empty-string a file of the certificate folder
+     */
+    /**
+     * @return string the transport of the event bus that "bin/container-test.sh" selected: "doctrine" or "amqp"
+     */
+    public static function transport(): string
+    {
+        return self::setting('PLATFORM_TRANSPORT');
+    }
+
+    /**
+     * @return array{transport: string, lag_seconds: int, rate_per_minute: int} the queue metrics of the health
+     *                                                                          endpoint
+     */
+    public function queue(): array
+    {
+        $queue = $this->request('GET', '/v1/health')->json()['queue'] ?? null;
+        $queue = is_array($queue) ? $queue : [];
+        [$transport, $lag, $rate] = [
+            $queue['transport'] ?? null,
+            $queue['lag_seconds'] ?? null,
+            $queue['rate_per_minute'] ?? null,
+        ];
+        if (!is_string($transport) || !is_int($lag) || !is_int($rate)) {
+            throw new RuntimeException('The health response has no queue metrics.');
+        }
+
+        return ['transport' => $transport, 'lag_seconds' => $lag, 'rate_per_minute' => $rate];
+    }
+
+    /**
+     * @return non-empty-string
      */
     public static function certificateFile(string $name): string
     {

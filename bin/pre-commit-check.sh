@@ -8,7 +8,7 @@
 # This file is the same in every oxid-nova package. Change it in oxid-nova/quality (template/bin), not here.
 set -eu
 
-TOOLS_REF="tools-2"
+TOOLS_REF="tools-3"
 PHP_VERSION="${PHP_VERSION:-8.4}"
 IMAGE="oxid-nova/quality-tools:${TOOLS_REF}-php${PHP_VERSION}"
 GATE="${GATE:-vendor/bin/pre-commit-check}"
@@ -23,6 +23,6 @@ fi
 
 # The workspace (the parent folder) is mounted, so that Composer path repositories to sibling packages resolve.
 exec docker run --rm --network host --user "$(id -u):$(id -g)" \
-    --env DATABASE_URL --env COMPOSER --env COMPOSER_AUTH \
+    --env DATABASE_URL --env AMQP_URL --env COMPOSER --env COMPOSER_AUTH \
     --volume "${WORKSPACE}:/workspace" --workdir "/workspace/$(basename "$PACKAGE_ROOT")" \
     "$IMAGE" sh -c 'composer install --quiet && exec "$0" "$@"' "$GATE" "$@"
