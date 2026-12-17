@@ -155,6 +155,29 @@ final class Runtime
         return self::setting('PLATFORM_TRANSPORT');
     }
 
+    /**
+     * @return array{transport: string, lag_seconds: int, rate_per_minute: int} the queue metrics of the health
+     *                                                                          endpoint
+     */
+    public function queue(): array
+    {
+        $queue = $this->request('GET', '/v1/health')->json()['queue'] ?? null;
+        $queue = is_array($queue) ? $queue : [];
+        [$transport, $lag, $rate] = [
+            $queue['transport'] ?? null,
+            $queue['lag_seconds'] ?? null,
+            $queue['rate_per_minute'] ?? null,
+        ];
+        if (!is_string($transport) || !is_int($lag) || !is_int($rate)) {
+            throw new RuntimeException('The health response has no queue metrics.');
+        }
+
+        return ['transport' => $transport, 'lag_seconds' => $lag, 'rate_per_minute' => $rate];
+    }
+
+    /**
+     * @return non-empty-string
+     */
     public static function certificateFile(string $name): string
     {
         return self::setting('PLATFORM_CERTIFICATES') . '/' . $name;

@@ -26,6 +26,11 @@ FROM generate_series(1, 100000) AS i;
 INSERT INTO kernel_outbox (body, created_at, sent_at)
 SELECT body, created_at, created_at FROM kernel_messages WHERE body = '{}';
 
+-- A bulk load leaves the tables without statistics until the next automatic analysis. An installation in
+-- operation has them.
+ANALYZE kernel_messages;
+ANALYZE kernel_outbox;
+
 SELECT 'seeded events: ' || COUNT(*) FROM kernel_messages WHERE body = '{}';
 SELECT 'seeded clients: ' || COUNT(*) FROM kernel_clients WHERE id LIKE 'bench-%';
 SELECT 'seeded plugins: ' || COUNT(*) FROM kernel_plugins WHERE name LIKE 'bench/%';

@@ -89,7 +89,16 @@ check() {
     fi
     echo "[FAIL] $name"
     sed 's/^/       /' "$LOG.out" | tail -n 40
+    failures_of_the_runtime
     FAILED="$FAILED $(echo "$name" | tr ' ' '_')"
+}
+
+# The failures that the runtime containers wrote to their logs, for the reader of a failed check.
+failures_of_the_runtime() {
+    if [ -n "${ENGINE:-}" ]; then
+        { compose logs --no-color 2>/dev/null; docker logs "$NODE_B" 2>&1; } \
+            | grep -iE "exception|critical|\.ERROR" | tail -n 8 | cut -c1-600 | sed 's/^/       log: /' || true
+    fi
 }
 
 # The URL names the host "localhost": the web server refuses a request whose host is not in the TLS handshake.
@@ -204,9 +213,15 @@ events_are_in_the_transport() {
         test "$waiting" -gt 0 && test "$(echo "SELECT COUNT(*) FROM kernel_outbox;" | sql)" = "0"
         return
     fi
+    # The relay worker can still be at work on the last events: the unsent rows are counted first, and
+    # for not more than 10 seconds (the queue lag of trigger T-1).
+    for attempt in 1 2 3 4 5 6 7 8 9 10; do
+        unsent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NULL;" | sql)"
+        if [ "$unsent" = "0" ]; then break; fi
+        sleep 1
+    done
     sent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NOT NULL;" | sql)"
-    unsent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NULL;" | sql)"
-    queued="$(compose exec -T rabbitmq rabbitmqctl --quiet list_queues messages | tr -d '[:space:]')"
+    queued="$(compose exec -T rabbitmq rabbitmqctl --quiet --no-table-headers list_queues messages | tr -d '[:space:]')"
     echo "events: $sent sent and $unsent unsent in the outbox table, $queued in the queue of the broker"
     test "$sent" -gt 0 && test "$unsent" = "0" && test "$queued" = "$sent" \
         && test "$(echo "SELECT COUNT(*) FROM kernel_messages;" | sql)" = "0"

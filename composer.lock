@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "02a3886291c324433ddb8b33367340ed",
+    "content-hash": "b73c1716cf8ebbacc8295bbf1fe1cb9e",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -554,30 +554,35 @@
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "0.3.0",
+            "version": "0.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81"
+                "reference": "abe133e9dce57f202f869b8bf1209a2201646fac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/fa30eb69ec57af4886fa402769c622b4a29e9b81",
-                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/abe133e9dce57f202f869b8bf1209a2201646fac",
+                "reference": "abe133e9dce57f202f869b8bf1209a2201646fac",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
-                "oxid-nova/kernel-contracts": "^0.1",
-                "oxid-nova/platform-contracts": "^1.2",
+                "ext-amqp": "*",
+                "ext-pcntl": "*",
+                "oxid-nova/kernel-contracts": "^0.2",
+                "oxid-nova/platform-contracts": "^1.3",
                 "php": "^8.4",
+                "symfony/amqp-messenger": "^7.4",
                 "symfony/console": "^7.4",
                 "symfony/framework-bundle": "^7.4",
+                "symfony/messenger": "^7.4",
                 "symfony/runtime": "^8.2"
             },
             "require-dev": {
-                "oxid-nova/quality": "^1.3"
+                "oxid-nova/quality": "^1.3",
+                "symfony/doctrine-messenger": "^7.4"
             },
             "bin": [
                 "bin/kernel"
@@ -623,23 +628,23 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/0.3.0",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.4.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-17T13:09:14+00:00"
+            "time": "2026-12-17T17:23:30+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
-            "version": "0.1.0",
+            "version": "0.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel-contracts.git",
-                "reference": "534a3f901ab752757ab669be7271c93180356bb5"
+                "reference": "1a42015f3ee364464844301f2e684855e9799334"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/534a3f901ab752757ab669be7271c93180356bb5",
-                "reference": "534a3f901ab752757ab669be7271c93180356bb5",
+                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/1a42015f3ee364464844301f2e684855e9799334",
+                "reference": "1a42015f3ee364464844301f2e684855e9799334",
                 "shasum": ""
             },
             "require": {
@@ -687,23 +692,23 @@
             ],
             "description": "PHP interfaces between the kernel and the domain modules.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel-contracts/tree/0.1.0",
+                "source": "https://github.com/oxid-nova/kernel-contracts/tree/0.2.0",
                 "issues": "https://github.com/oxid-nova/kernel-contracts/issues"
             },
-            "time": "2026-12-16T19:18:14+00:00"
+            "time": "2026-12-17T17:15:20+00:00"
         },
         {
             "name": "oxid-nova/platform-contracts",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/platform-contracts.git",
-                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c"
+                "reference": "4fe3a728998926528c7e2aceca7eb0618e5a895d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/404e1505a0002963317df5c1f7ac4b36d9c6d54c",
-                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c",
+                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/4fe3a728998926528c7e2aceca7eb0618e5a895d",
+                "reference": "4fe3a728998926528c7e2aceca7eb0618e5a895d",
                 "shasum": ""
             },
             "require": {
@@ -764,10 +769,10 @@
             ],
             "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
             "support": {
-                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.2.0",
+                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.3.0",
                 "issues": "https://github.com/oxid-nova/platform-contracts/issues"
             },
-            "time": "2026-12-17T13:04:16+00:00"
+            "time": "2026-12-17T17:15:12+00:00"
         },
         {
             "name": "psr/cache",
@@ -818,6 +823,55 @@
             },
             "time": "2021-02-03T23:26:27+00:00",
             "published-time": "2021-02-03T23:27:34+00:00"
+        },
+        {
+            "name": "psr/clock",
+            "version": "1.0.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/php-fig/clock.git",
+                "reference": "e41a24703d4560fd0acb709162f73b8adfc3aa0d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/php-fig/clock/zipball/e41a24703d4560fd0acb709162f73b8adfc3aa0d",
+                "reference": "e41a24703d4560fd0acb709162f73b8adfc3aa0d",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^7.0 || ^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Psr\\Clock\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "PHP-FIG",
+                    "homepage": "https://www.php-fig.org/"
+                }
+            ],
+            "description": "Common interface for reading the clock.",
+            "homepage": "https://github.com/php-fig/clock",
+            "keywords": [
+                "clock",
+                "now",
+                "psr",
+                "psr-20",
+                "time"
+            ],
+            "support": {
+                "issues": "https://github.com/php-fig/clock/issues",
+                "source": "https://github.com/php-fig/clock/tree/1.0.0"
+            },
+            "time": "2022-11-25T14:36:26+00:00",
+            "published-time": "2022-11-25T14:59:22+00:00"
         },
         {
             "name": "psr/container",
@@ -974,6 +1028,80 @@
             },
             "time": "2024-09-11T13:17:53+00:00",
             "published-time": "2024-09-11T13:21:14+00:00"
+        },
+        {
+            "name": "symfony/amqp-messenger",
+            "version": "v7.4.24",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/amqp-messenger.git",
+                "reference": "186dc54085a78b2d9949b24d30246a5f9b23e11d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/amqp-messenger/zipball/186dc54085a78b2d9949b24d30246a5f9b23e11d",
+                "reference": "186dc54085a78b2d9949b24d30246a5f9b23e11d",
+                "shasum": ""
+            },
+            "require": {
+                "ext-amqp": "*",
+                "php": ">=8.2",
+                "symfony/messenger": "^7.3|^8.0"
+            },
+            "require-dev": {
+                "symfony/event-dispatcher": "^6.4|^7.0|^8.0",
+                "symfony/process": "^6.4|^7.0|^8.0",
+                "symfony/property-access": "^6.4|^7.0|^8.0",
+                "symfony/serializer": "^6.4|^7.0|^8.0"
+            },
+            "type": "symfony-messenger-bridge",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Messenger\\Bridge\\Amqp\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fabien Potencier",
+                    "email": "fabien@symfony.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Symfony AMQP extension Messenger Bridge",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/amqp-messenger/tree/v7.4.24"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-11-16T09:43:48+00:00",
+            "published-time": "2026-11-25T09:24:45+00:00"
         },
         {
             "name": "symfony/cache",
@@ -1155,6 +1283,84 @@
             ],
             "time": "2026-09-26T07:05:14+00:00",
             "published-time": "2026-11-04T11:25:38+00:00"
+        },
+        {
+            "name": "symfony/clock",
+            "version": "v8.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/clock.git",
+                "reference": "7e6b34563da2870b8041066a12f21e2f69101458"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/clock/zipball/7e6b34563da2870b8041066a12f21e2f69101458",
+                "reference": "7e6b34563da2870b8041066a12f21e2f69101458",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "psr/clock": "^1.0"
+            },
+            "provide": {
+                "psr/clock-implementation": "1.0"
+            },
+            "type": "library",
+            "autoload": {
+                "files": [
+                    "Resources/now.php"
+                ],
+                "psr-4": {
+                    "Symfony\\Component\\Clock\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Nicolas Grekas",
+                    "email": "p@tchwork.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Decouples applications from the system clock",
+            "homepage": "https://symfony.com",
+            "keywords": [
+                "clock",
+                "psr20",
+                "time"
+            ],
+            "support": {
+                "source": "https://github.com/symfony/clock/tree/v8.2.0"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-10-12T14:32:11+00:00",
+            "published-time": "2026-11-28T12:13:22+00:00"
         },
         {
             "name": "symfony/config",
@@ -2244,6 +2450,101 @@
             ],
             "time": "2026-12-16T08:28:15+00:00",
             "published-time": "2026-12-16T08:30:42+00:00"
+        },
+        {
+            "name": "symfony/messenger",
+            "version": "v7.4.27",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/messenger.git",
+                "reference": "0fc2ad56890412d30d05321f0f9f46e575101b7d"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/messenger/zipball/0fc2ad56890412d30d05321f0f9f46e575101b7d",
+                "reference": "0fc2ad56890412d30d05321f0f9f46e575101b7d",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.2",
+                "psr/log": "^1|^2|^3",
+                "symfony/clock": "^6.4|^7.0|^8.0",
+                "symfony/deprecation-contracts": "^2.5|^3"
+            },
+            "conflict": {
+                "symfony/console": "<7.2",
+                "symfony/event-dispatcher": "<6.4",
+                "symfony/event-dispatcher-contracts": "<2.5",
+                "symfony/framework-bundle": "<6.4",
+                "symfony/http-kernel": "<7.3",
+                "symfony/lock": "<7.4",
+                "symfony/serializer": "<6.4.32|>=7.3,<7.3.10|>=7.4,<7.4.4|>=8.0,<8.0.4"
+            },
+            "require-dev": {
+                "psr/cache": "^1.0|^2.0|^3.0",
+                "symfony/console": "^7.2|^8.0",
+                "symfony/dependency-injection": "^6.4|^7.0|^8.0",
+                "symfony/event-dispatcher": "^6.4|^7.0|^8.0",
+                "symfony/http-kernel": "^7.3|^8.0",
+                "symfony/lock": "^7.4|^8.0",
+                "symfony/process": "^6.4|^7.0|^8.0",
+                "symfony/property-access": "^6.4|^7.0|^8.0",
+                "symfony/rate-limiter": "^6.4|^7.0|^8.0",
+                "symfony/routing": "^6.4|^7.0|^8.0",
+                "symfony/serializer": "^6.4.32|~7.3.10|^7.4.4|^8.0.4",
+                "symfony/service-contracts": "^2.5|^3",
+                "symfony/stopwatch": "^6.4|^7.0|^8.0",
+                "symfony/validator": "^6.4|^7.0|^8.0",
+                "symfony/var-dumper": "^6.4|^7.0|^8.0"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Messenger\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Samuel Roze",
+                    "email": "samuel.roze@gmail.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Helps applications send and receive messages to/from other applications or via message queues",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/messenger/tree/v7.4.27"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-11T16:11:42+00:00",
+            "published-time": "2026-12-16T08:31:12+00:00"
         },
         {
             "name": "symfony/polyfill-ctype",
@@ -3616,16 +3917,16 @@
         },
         {
             "name": "oxid-nova/quality",
-            "version": "1.3.0",
+            "version": "1.4.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/quality.git",
-                "reference": "dee4d04532c022ea0855b017c83378b5529a6d85"
+                "reference": "865eaa2581e95070c04fbbbfb4f078b6b3ee8b96"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/dee4d04532c022ea0855b017c83378b5529a6d85",
-                "reference": "dee4d04532c022ea0855b017c83378b5529a6d85",
+                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/865eaa2581e95070c04fbbbfb4f078b6b3ee8b96",
+                "reference": "865eaa2581e95070c04fbbbfb4f078b6b3ee8b96",
                 "shasum": ""
             },
             "require": {
@@ -3657,10 +3958,10 @@
             ],
             "description": "Shared quality gate of the oxid-nova packages: rule sets, the gate script, the dependency gate and the repository template.",
             "support": {
-                "source": "https://github.com/oxid-nova/quality/tree/tools-2",
+                "source": "https://github.com/oxid-nova/quality/tree/tools-3",
                 "issues": "https://github.com/oxid-nova/quality/issues"
             },
-            "time": "2026-12-17T08:37:41+00:00"
+            "time": "2026-12-17T17:14:59+00:00"
         },
         {
             "name": "pdepend/pdepend",

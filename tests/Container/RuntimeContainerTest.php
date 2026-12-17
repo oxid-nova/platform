@@ -59,12 +59,19 @@ final class RuntimeContainerTest extends TestCase
         self::assertArrayNotHasKey('x-powered-by', $response->headers);
     }
 
+    /**
+     * The queue metrics change with the time (the lag of a waiting event, the events of the last minute),
+     * so the responses are compared without them. EventFlowTest reads the metrics.
+     */
     public function testSameRequestGivesTheSameResponseEachTime(): void
     {
         $runtime = new Runtime();
         $bodies = [];
         for ($request = 0; $request < 30; $request++) {
-            $bodies[] = $runtime->request('GET', '/v1/health')->body;
+            $health = $runtime->request('GET', '/v1/health')->json();
+            self::assertArrayHasKey('queue', $health);
+            unset($health['queue']);
+            $bodies[] = json_encode($health, JSON_THROW_ON_ERROR);
         }
 
         self::assertCount(1, array_unique($bodies));

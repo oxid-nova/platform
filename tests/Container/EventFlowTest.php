@@ -21,7 +21,7 @@ final class EventFlowTest extends TestCase
 
         self::assertSame('', Contract::responseErrors('getHealth', $response));
         self::assertSame('healthy', $response->json()['status'] ?? null);
-        $queue = self::queue(new Runtime());
+        $queue = (new Runtime())->queue();
         self::assertSame(Runtime::transport(), $queue['transport']);
         self::assertGreaterThanOrEqual(0, $queue['lag_seconds']);
         self::assertGreaterThanOrEqual(0, $queue['rate_per_minute']);
@@ -33,7 +33,7 @@ final class EventFlowTest extends TestCase
 
         self::changeAState($runtime, 'acme/event-rate');
 
-        self::assertGreaterThanOrEqual(2, self::queue($runtime)['rate_per_minute'], 'Registration and enable.');
+        self::assertGreaterThanOrEqual(2, $runtime->queue()['rate_per_minute'], 'Registration and enable.');
     }
 
     /**
@@ -52,7 +52,7 @@ final class EventFlowTest extends TestCase
             return;
         }
         sleep(2);
-        self::assertGreaterThanOrEqual(1, self::queue($runtime)['lag_seconds']);
+        self::assertGreaterThanOrEqual(1, $runtime->queue()['lag_seconds']);
         self::assertSame('healthy', $runtime->request('GET', '/v1/health')->json()['status'] ?? null);
     }
 
@@ -74,27 +74,12 @@ final class EventFlowTest extends TestCase
     {
         $end = microtime(true) + $seconds;
         do {
-            if (self::queue($runtime)['lag_seconds'] === 0) {
+            if ($runtime->queue()['lag_seconds'] === 0) {
                 return true;
             }
             usleep(200_000);
         } while (microtime(true) < $end);
 
         return false;
-    }
-
-    /**
-     * @return array{transport: string, lag_seconds: int, rate_per_minute: int}
-     */
-    private static function queue(Runtime $runtime): array
-    {
-        $queue = $runtime->request('GET', '/v1/health')->json()['queue'] ?? null;
-        self::assertIsArray($queue);
-        [$transport, $lag, $rate] = [$queue['transport'] ?? null, $queue['lag_seconds'] ?? null, $queue['rate_per_minute'] ?? null];
-        self::assertIsString($transport);
-        self::assertIsInt($lag);
-        self::assertIsInt($rate);
-
-        return ['transport' => $transport, 'lag_seconds' => $lag, 'rate_per_minute' => $rate];
     }
 }

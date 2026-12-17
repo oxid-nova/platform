@@ -37,11 +37,11 @@ final class OutboxThroughputBench extends TestCase
             self::assertSame(200, $response->status, $response->body);
             $durations[] = $response->milliseconds;
             if ($event % self::LAG_SAMPLE_EVERY === 0) {
-                $lags[] = self::queue($runtime)['lag_seconds'];
+                $lags[] = $runtime->queue()['lag_seconds'];
             }
         }
         $seconds = microtime(true) - $start;
-        $rate = self::queue($runtime)['rate_per_minute'];
+        $rate = $runtime->queue()['rate_per_minute'];
         $lags[] = self::lagAfter($runtime, 1.0);
         sort($durations);
 
@@ -93,7 +93,7 @@ final class OutboxThroughputBench extends TestCase
     {
         $end = microtime(true) + $seconds;
         do {
-            $lag = self::queue($runtime)['lag_seconds'];
+            $lag = $runtime->queue()['lag_seconds'];
             if ($lag === 0) {
                 return 0;
             }
@@ -101,19 +101,5 @@ final class OutboxThroughputBench extends TestCase
         } while (microtime(true) < $end);
 
         return $lag;
-    }
-
-    /**
-     * @return array{lag_seconds: int, rate_per_minute: int}
-     */
-    private static function queue(Runtime $runtime): array
-    {
-        $queue = $runtime->request('GET', '/v1/health')->json()['queue'] ?? null;
-        self::assertIsArray($queue);
-        [$lag, $rate] = [$queue['lag_seconds'] ?? null, $queue['rate_per_minute'] ?? null];
-        self::assertIsInt($lag);
-        self::assertIsInt($rate);
-
-        return ['lag_seconds' => $lag, 'rate_per_minute' => $rate];
     }
 }

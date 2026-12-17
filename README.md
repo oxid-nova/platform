@@ -48,12 +48,26 @@ curl $TLS -H "Authorization: Bearer <access_token>" -X DELETE https://localhost:
 The client of a merchant module is created with `client:create … --plugin=<plugin name>`. It gets a token, and
 its tokens are valid, only while the plugin is enabled. Uninstall removes the client.
 
+Each state change of a plugin records the event `plugin.state_changed@1` in the transaction of the change.
+The default transport of the event bus is the database of the runtime. For RabbitMQ set
+`MESSENGER_TRANSPORT_DSN` and `PLATFORM_AMQP_PASSWORD` in `deploy/.env` and add the profile of the broker and
+the relay worker (the same image with the start command `vendor/bin/kernel outbox:relay`):
+
+```sh
+docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql --profile amqp-mysql up --wait
+curl $TLS https://localhost:8443/v1/health    # "queue": transport, lag_seconds, rate_per_minute
+```
+
+No worker consumes the events yet; with the database transport they wait in the table `kernel_messages`.
+
 The container runs as user 10001 with a read-only root file system. It applies the migrations before the web
 server starts; a failed migration stops the start. Without the TLS files it does not start.
 
 | Variable of the image | Default | Meaning |
 | --------------------- | ------- | ------- |
 | `DATABASE_URL` | none, required | `mysql://…` (MySQL 8.4 or later) or `postgresql://…` (PostgreSQL 16 or later) |
+| `PLATFORM_INSTANCE_ID` | none, required | Identifier of the installation, 1 to 64 characters of letters, digits, `.`, `_`, `-`; the `source` of each event |
+| `MESSENGER_TRANSPORT_DSN` | `doctrine://default` | Transport of the event bus: the database of the runtime, or `amqp://…` / `amqps://…` for RabbitMQ |
 | `PLATFORM_TLS_CERTIFICATE`, `PLATFORM_TLS_KEY` | none, required | Certificate and key of the runtime (files) |
 | `PLATFORM_TLS_CLIENT_CA` | none, required | Certificate authority that signs the client certificates (file) |
 | `PLATFORM_TOKEN_LIFETIME` | `3600` | Seconds until an access token expires |
