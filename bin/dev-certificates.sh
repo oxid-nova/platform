@@ -29,7 +29,7 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 GATE=true ./bin/pre-commit-check.sh >&2
 
 docker run --rm --user "$(id -u):$(id -g)" --volume "$FOLDER:/tls" --workdir /tls \
-    oxid-nova/quality-tools:tools-2-php8.4 sh -euc '
+    oxid-nova/quality-tools:tools-3-php8.4 sh -euc '
         key() { openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$1" 2>/dev/null; }
         # sign <name> <subject> <extensions>
         sign() {

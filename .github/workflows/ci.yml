@@ -7,4 +7,4 @@ on:
 
 jobs:
   gate:
-    uses: oxid-nova/quality/.github/workflows/gate.yml@tools-2
+    uses: oxid-nova/quality/.github/workflows/gate.yml@tools-3

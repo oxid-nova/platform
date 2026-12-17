@@ -1,15 +1,22 @@
-# Development deployment of the platform runtime: one runtime container and one database.
+# Development deployment of the platform runtime: one runtime container and one database, and for the
+# RabbitMQ transport also the broker and the relay worker.
 # Select the database engine with a profile:
 #
 #   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql up --wait
 #   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile postgresql up --wait
 #
+# The event bus uses the database transport. For RabbitMQ set MESSENGER_TRANSPORT_DSN in deploy/.env to
+# amqp://nova:<PLATFORM_AMQP_PASSWORD>@rabbitmq:5672/%2f and add the profile of the broker and the relay:
+#
+#   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql --profile amqp-mysql up --wait
+#   docker compose ... --profile postgresql --profile amqp-postgresql up --wait
+#
 # deploy/.env.dist names the variables. Before the first start:
 #   ./bin/build-image.sh                                       the image
 #   ./bin/dev-certificates.sh deploy/certificates operator     the development certificates
 # The API listens with mutual TLS: a client needs a certificate of the development certificate authority.
-# Not for production: the database has no backup and no replication, the certificates come from a
-# development certificate authority, and the API port is published on the loopback interface only.
+# Not for production: the database and the broker have no backup and no replication, the certificates come
+# from a development certificate authority, and the API port is published on the loopback interface only.
 
 x-runtime: &runtime
   image: ${PLATFORM_IMAGE:?Set PLATFORM_IMAGE to the image name that bin/build-image.sh prints}
@@ -40,26 +47,88 @@ x-tls: &tls
   PLATFORM_TLS_KEY: /run/platform/tls/server.key
   PLATFORM_TLS_CLIENT_CA: /run/platform/tls/ca.pem
 
+# The installation: its identifier (the "source" of each event), the transport of the event bus and the
+# lifetime of an access token. The two defaults are the defaults of the kernel.
+x-installation: &installation
+  PLATFORM_INSTANCE_ID: ${PLATFORM_INSTANCE_ID:?Set PLATFORM_INSTANCE_ID}
+  MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default}
+  PLATFORM_TOKEN_LIFETIME: ${PLATFORM_TOKEN_LIFETIME:-3600}
+
+# The relay worker of the RabbitMQ transport: the same image with a different start command (architecture
+# document, section 8.3.4 rule 1). It publishes the events of the outbox table to the broker.
+x-relay: &relay
+  image: ${PLATFORM_IMAGE:?Set PLATFORM_IMAGE to the image name that bin/build-image.sh prints}
+  command: ["vendor/bin/kernel", "outbox:relay"]
+  read_only: true
+  tmpfs:
+    - /tmp
+  security_opt:
+    - no-new-privileges:true
+  # The health check of the image asks the web server, which a worker does not have.
+  healthcheck:
+    disable: true
+  # The worker ends the current batch before it stops.
+  stop_grace_period: 30s
+
 services:
   runtime-mysql:
     <<: *runtime
     profiles: [mysql]
     environment:
-      <<: *tls
+      <<: [*tls, *installation]
       DATABASE_URL: mysql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql:3306/nova
     depends_on:
       mysql:
+        condition: service_healthy
+
+  # The runtime is healthy after the migrations, so the worker starts with a complete schema.
+  relay-mysql:
+    <<: *relay
+    profiles: [amqp-mysql]
+    environment:
+      <<: *installation
+      DATABASE_URL: mysql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql:3306/nova
+    depends_on:
+      runtime-mysql:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
 
   runtime-postgresql:
     <<: *runtime
     profiles: [postgresql]
     environment:
-      <<: *tls
+      <<: [*tls, *installation]
       DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
     depends_on:
       postgresql:
         condition: service_healthy
+
+  relay-postgresql:
+    <<: *relay
+    profiles: [amqp-postgresql]
+    environment:
+      <<: *installation
+      DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
+    depends_on:
+      runtime-postgresql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  rabbitmq:
+    image: rabbitmq:4
+    profiles: [amqp-mysql, amqp-postgresql]
+    environment:
+      RABBITMQ_DEFAULT_USER: nova
+      RABBITMQ_DEFAULT_PASS: ${PLATFORM_AMQP_PASSWORD:-}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 3s
+      timeout: 10s
+      retries: 40
 
   mysql:
     image: mysql:8.4
@@ -96,3 +165,4 @@ services:
 volumes:
   mysql-data:
   postgresql-data:
+  rabbitmq-data:

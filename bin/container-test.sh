@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
-# Builds the runtime image and tests the running container on each database engine.
+# Builds the runtime image and tests the running container on each database engine and each transport of
+# the event bus.
 #
-#   ./bin/container-test.sh               MySQL, then PostgreSQL
-#   ./bin/container-test.sh mysql         one engine: mysql or postgresql
+#   ./bin/container-test.sh                  MySQL and PostgreSQL, each with the database transport and RabbitMQ
+#   ./bin/container-test.sh mysql            one engine: mysql or postgresql
+#   ./bin/container-test.sh mysql amqp       one engine and one transport: doctrine or amqp
 #
 # It ends with "Status: CONTAINER OK" or with "Status: CONTAINER FAILED (...)".
 # The PHPUnit suites "Container" and "Benchmark" test the public API of the container, with certificates of
@@ -15,7 +17,12 @@ cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 case "${1:-all}" in
     all) ENGINES="mysql postgresql" ;;
     mysql | postgresql) ENGINES="$1" ;;
-    *) echo "Usage: $0 [mysql|postgresql]" >&2; exit 2 ;;
+    *) echo "Usage: $0 [mysql|postgresql] [doctrine|amqp]" >&2; exit 2 ;;
+esac
+case "${2:-all}" in
+    all) TRANSPORTS="doctrine amqp" ;;
+    doctrine | amqp) TRANSPORTS="$2" ;;
+    *) echo "Usage: $0 [mysql|postgresql] [doctrine|amqp]" >&2; exit 2 ;;
 esac
 
 IMAGE="$(./bin/build-image.sh)"
@@ -28,17 +35,32 @@ FAILED=""
 ./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger module bench-module >/dev/null
 ./bin/dev-certificates.sh "$WORK/certificates/other-ca" intruder >/dev/null
 
-# The compose file reads these. The password and the certificates live only for this run.
+# The compose file reads these. The passwords and the certificates live only for this run.
 export PLATFORM_IMAGE="$IMAGE"
+export PLATFORM_INSTANCE_ID=container-test
 export PLATFORM_PORT=18443
 PORT_NODE_B=18444
 NODE_B=nova-container-test-node-b
 export PLATFORM_CERTIFICATES="$WORK/certificates"
 PLATFORM_DB_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 export PLATFORM_DB_PASSWORD
+PLATFORM_AMQP_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
+export PLATFORM_AMQP_PASSWORD
+
+# select_transport <doctrine|amqp>: the transport DSN of the runtime and the compose profile of the broker.
+select_transport() {
+    TRANSPORT="$1"
+    BROKER_PROFILE=""
+    export MESSENGER_TRANSPORT_DSN="doctrine://default"
+    if [ "$TRANSPORT" = "amqp" ]; then
+        BROKER_PROFILE="amqp-$ENGINE"
+        export MESSENGER_TRANSPORT_DSN="amqp://nova:${PLATFORM_AMQP_PASSWORD}@rabbitmq:5672/%2f"
+    fi
+}
 
 compose() {
-    docker compose --project-name nova-container-test --file deploy/compose.yaml --profile "$ENGINE" "$@"
+    docker compose --project-name nova-container-test --file deploy/compose.yaml --profile "$ENGINE" \
+        ${BROKER_PROFILE:+--profile "$BROKER_PROFILE"} "$@"
 }
 
 runtime() {
@@ -48,6 +70,7 @@ runtime() {
 cleanup() {
     docker rm --force nova-container-test-without-mtls "$NODE_B" >/dev/null 2>&1 || true
     for ENGINE in $ENGINES; do
+        select_transport amqp
         compose down --volumes --remove-orphans >/dev/null 2>&1 || true
     done
     rm -rf "$WORK"
@@ -60,7 +83,8 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|workers|seeded clients|seeded plugins):" "$LOG.out" || true
+        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|workers|events|seeded [a-z]+):" \
+            "$LOG.out" || true
         return 0
     fi
     echo "[FAIL] $name"
@@ -73,9 +97,10 @@ phpunit_suite() {
     docker run --rm --network host --user "$(id -u):$(id -g)" \
         --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" \
         --env "PLATFORM_URL_NODE_B=https://localhost:${PORT_NODE_B}" --env PLATFORM_CERTIFICATES=/certificates \
+        --env "PLATFORM_TRANSPORT=${TRANSPORT}" \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
-        oxid-nova/quality-tools:tools-2-php8.4 vendor/bin/phpunit --testsuite "$1"
+        oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --testsuite "$1"
 }
 
 runs_as_platform_user() { test "$(docker run --rm "$IMAGE" id -u)" = "10001"; }
@@ -90,6 +115,13 @@ start_fails() {
     fi
     cat "$LOG"
     grep -q "$expected" "$LOG" && ! grep -q "worker started" "$LOG"
+}
+
+# A start with the development override and an instance ID: what is left to fail is the named option.
+development_start_fails() {
+    expected="$1"
+    shift
+    start_fails "$expected" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env PLATFORM_INSTANCE_ID=container-test "$@"
 }
 
 clients_are_created() {
@@ -152,14 +184,37 @@ override_starts_without_mtls_and_keeps_authentication() {
     test "$status" = "401"
 }
 
-bench_data_is_seeded() {
+# sql: runs the statements of the standard input in the database of the runtime; one value for each line.
+sql() {
     if [ "$ENGINE" = "mysql" ]; then
-        compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --user=nova --skip-column-names nova' \
-            <tests/Benchmark/seed.mysql.sql
+        compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --user=nova --skip-column-names nova'
         return
     fi
-    compose exec -T postgresql psql --username=nova --dbname=nova --tuples-only --set=ON_ERROR_STOP=1 \
-        <tests/Benchmark/seed.postgresql.sql
+    compose exec -T postgresql psql --username=nova --dbname=nova --tuples-only --no-align --set=ON_ERROR_STOP=1
+}
+
+bench_data_is_seeded() { sql <"tests/Benchmark/seed.$ENGINE.sql"; }
+
+# The container suite changed the state of plugins. Each change is an event in the place of the transport:
+# the Messenger table, or the outbox table (each row sent) and then the queue of the broker.
+events_are_in_the_transport() {
+    if [ "$TRANSPORT" = "doctrine" ]; then
+        waiting="$(echo "SELECT COUNT(*) FROM kernel_messages WHERE body LIKE '%plugin.state_changed%';" | sql)"
+        echo "events: $waiting in the Messenger table, 0 in the outbox table"
+        test "$waiting" -gt 0 && test "$(echo "SELECT COUNT(*) FROM kernel_outbox;" | sql)" = "0"
+        return
+    fi
+    sent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NOT NULL;" | sql)"
+    unsent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NULL;" | sql)"
+    queued="$(compose exec -T rabbitmq rabbitmqctl --quiet list_queues messages | tr -d '[:space:]')"
+    echo "events: $sent sent and $unsent unsent in the outbox table, $queued in the queue of the broker"
+    test "$sent" -gt 0 && test "$unsent" = "0" && test "$queued" = "$sent" \
+        && test "$(echo "SELECT COUNT(*) FROM kernel_messages;" | sql)" = "0"
+}
+
+relay_stops_without_an_error() {
+    container="$(compose ps --quiet "relay-$ENGINE")"
+    compose stop "relay-$ENGINE" && test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0"
 }
 
 migrations_end_before_the_first_worker_starts() {
@@ -170,14 +225,14 @@ migrations_end_before_the_first_worker_starts() {
 }
 
 # The container runs with the default worker settings: two workers for each CPU core, a restart after each
-# 500 requests. This run sends about 5,500 requests, so not more than twelve workers restart.
+# 500 requests. This run sends about 6,500 requests, so not more than fourteen workers restart.
 # A boot for each request would give thousands.
 kernel_boots_one_time_for_each_worker_start() {
     workers="$(($(runtime nproc) * 2))"
     compose logs --no-color --no-log-prefix "runtime-$ENGINE" >"$LOG" 2>&1
     boots="$(grep -c "worker started" "$LOG")"
     echo "workers: $workers, kernel boots: $boots"
-    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 12))"
+    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 14))"
 }
 
 stops_without_an_error() {
@@ -189,30 +244,42 @@ NO_DATABASE="mysql://nova:none@127.0.0.1:9/nova"
 echo "Image: $IMAGE"
 check "process user is not root" runs_as_platform_user
 check "no mutual TLS and no override: the start stops" start_fails "needs mutual TLS" --env "DATABASE_URL=$NO_DATABASE"
+check "no instance ID: the start stops before the migrations" \
+    start_fails "PLATFORM_INSTANCE_ID" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env "DATABASE_URL=$NO_DATABASE"
+check "unsupported transport: the start stops before the migrations" \
+    development_start_fails "UnsupportedTransport" --env "DATABASE_URL=$NO_DATABASE" \
+    --env MESSENGER_TRANSPORT_DSN=redis://cache:6379
 check "no database: the start stops before the web server" \
-    start_fails "kernel:migrate" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env "DATABASE_URL=$NO_DATABASE"
+    development_start_fails "kernel:migrate" --env "DATABASE_URL=$NO_DATABASE"
 check "unsupported engine: the start stops before the web server" \
-    start_fails "UnsupportedDatabase" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 \
-    --env "DATABASE_URL=mariadb://nova:none@127.0.0.1:9/nova"
+    development_start_fails "UnsupportedDatabase" --env "DATABASE_URL=mariadb://nova:none@127.0.0.1:9/nova"
 
 for ENGINE in $ENGINES; do
     DATABASE="$ENGINE"
-    echo "== $ENGINE"
-    check "$ENGINE: runtime becomes ready" compose up --detach --wait --wait-timeout 180
-    check "$ENGINE: operator creates the clients" clients_are_created
-    check "$ENGINE: second node becomes ready" second_node_becomes_ready
-    check "$ENGINE: root file system is read-only" root_file_system_is_read_only
-    check "$ENGINE: health listener serves health only" health_listener_serves_health_only
-    check "$ENGINE: health listener is closed for the network" health_listener_is_closed_for_the_network
-    check "$ENGINE: container suite" phpunit_suite Container
-    check "$ENGINE: 10,000 clients and 1,000 plugins for the benchmark" bench_data_is_seeded
-    check "$ENGINE: benchmark" phpunit_suite Benchmark
-    check "$ENGINE: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
-    check "$ENGINE: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
-    check "$ENGINE: development override keeps authentication" override_starts_without_mtls_and_keeps_authentication
-    check "$ENGINE: graceful stop" stops_without_an_error
-    docker rm --force "$NODE_B" >/dev/null 2>&1 || true
-    compose down --volumes --remove-orphans >/dev/null 2>&1
+    for TRANSPORT in $TRANSPORTS; do
+        select_transport "$TRANSPORT"
+        RUN="$ENGINE, $TRANSPORT"
+        echo "== $RUN"
+        check "$RUN: runtime becomes ready" compose up --detach --wait --wait-timeout 180
+        check "$RUN: operator creates the clients" clients_are_created
+        check "$RUN: second node becomes ready" second_node_becomes_ready
+        check "$RUN: root file system is read-only" root_file_system_is_read_only
+        check "$RUN: health listener serves health only" health_listener_serves_health_only
+        check "$RUN: health listener is closed for the network" health_listener_is_closed_for_the_network
+        check "$RUN: container suite" phpunit_suite Container
+        check "$RUN: events of the state changes are in the transport" events_are_in_the_transport
+        check "$RUN: 10,000 clients, 1,000 plugins and 100,000 events for the benchmark" bench_data_is_seeded
+        check "$RUN: benchmark" phpunit_suite Benchmark
+        check "$RUN: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
+        check "$RUN: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
+        check "$RUN: development override keeps authentication" override_starts_without_mtls_and_keeps_authentication
+        if [ "$TRANSPORT" = "amqp" ]; then
+            check "$RUN: relay worker stops without an error" relay_stops_without_an_error
+        fi
+        check "$RUN: graceful stop" stops_without_an_error
+        docker rm --force "$NODE_B" >/dev/null 2>&1 || true
+        compose down --volumes --remove-orphans >/dev/null 2>&1
+    done
 done
 
 if [ -n "$FAILED" ]; then
