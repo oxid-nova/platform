@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c37cec0858d3ddecfb2c8737c7c602f4",
+    "content-hash": "02a3886291c324433ddb8b33367340ed",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -554,23 +554,23 @@
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "dev-sprint-05-lifecycle",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "07225f17b252303173ae9b076d1d4510835545e9"
+                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/07225f17b252303173ae9b076d1d4510835545e9",
-                "reference": "07225f17b252303173ae9b076d1d4510835545e9",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/fa30eb69ec57af4886fa402769c622b4a29e9b81",
+                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
                 "oxid-nova/kernel-contracts": "^0.1",
-                "oxid-nova/platform-contracts": "dev-sprint-05-lifecycle",
+                "oxid-nova/platform-contracts": "^1.2",
                 "php": "^8.4",
                 "symfony/console": "^7.4",
                 "symfony/framework-bundle": "^7.4",
@@ -623,10 +623,10 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/sprint-05-lifecycle",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.3.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-17T12:10:04+00:00"
+            "time": "2026-12-17T13:09:14+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
@@ -694,16 +694,16 @@
         },
         {
             "name": "oxid-nova/platform-contracts",
-            "version": "dev-sprint-05-lifecycle",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/platform-contracts.git",
-                "reference": "93c402bcaf25f5d776986e689f8f263ae104f593"
+                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/93c402bcaf25f5d776986e689f8f263ae104f593",
-                "reference": "93c402bcaf25f5d776986e689f8f263ae104f593",
+                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/404e1505a0002963317df5c1f7ac4b36d9c6d54c",
+                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c",
                 "shasum": ""
             },
             "require": {
@@ -764,10 +764,10 @@
             ],
             "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
             "support": {
-                "source": "https://github.com/oxid-nova/platform-contracts/tree/sprint-05-lifecycle",
+                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.2.0",
                 "issues": "https://github.com/oxid-nova/platform-contracts/issues"
             },
-            "time": "2026-12-17T11:56:37+00:00"
+            "time": "2026-12-17T13:04:16+00:00"
         },
         {
             "name": "psr/cache",
@@ -5742,12 +5742,9 @@
         }
     ],
     "aliases": [],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "oxid-nova/kernel": 20,
-        "oxid-nova/platform-contracts": 20
-    },
-    "prefer-stable": true,
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"
