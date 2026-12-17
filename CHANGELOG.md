@@ -2,6 +2,16 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.3.0 — 2026-12-17
+
+- Kernel 0.3.0: enable, disable and uninstall of a plugin on a live system; the credentials of a merchant
+  module follow the state of its plugin.
+- Container tests: a second platform node on the same database. The lifecycle flow runs through both nodes:
+  a change through one node is effective at the other node with its next request; two nodes that enable a
+  plugin at the same time make one change (200 and 409).
+- Benchmark `AuthOverheadBench`: the registry now also holds 1,000 enabled plugins, and the caller is the client
+  of a plugin. The budget stays 5 ms.
+
 ## 0.2.0 — 2026-12-17
 
 - Kernel 0.2.0: mutual TLS, access tokens, scopes, plugin registry, audit log.

@@ -23,10 +23,10 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/kernel": "^0.2"
+        "oxid-nova/kernel": "dev-sprint-05-lifecycle"
     },
     "require-dev": {
-        "oxid-nova/platform-contracts": "^1.1",
+        "oxid-nova/platform-contracts": "dev-sprint-05-lifecycle",
         "oxid-nova/quality": "^1.3"
     },
     "autoload": {
@@ -52,5 +52,7 @@
         "allow-plugins": {
             "symfony/runtime": true
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

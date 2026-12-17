@@ -37,6 +37,17 @@ curl $TLS -d grant_type=client_credentials -d client_id=operator https://localho
 curl $TLS -H "Authorization: Bearer <access_token>" https://localhost:8443/v1/plugins
 ```
 
+A plugin is enabled, disabled and uninstalled on the live system, with no restart:
+
+```sh
+curl $TLS -H "Authorization: Bearer <access_token>" -X POST https://localhost:8443/v1/plugins/<id>/enable
+curl $TLS -H "Authorization: Bearer <access_token>" -X POST https://localhost:8443/v1/plugins/<id>/disable
+curl $TLS -H "Authorization: Bearer <access_token>" -X DELETE https://localhost:8443/v1/plugins/<id>
+```
+
+The client of a merchant module is created with `client:create … --plugin=<plugin name>`. It gets a token, and
+its tokens are valid, only while the plugin is enabled. Uninstall removes the client.
+
 The container runs as user 10001 with a read-only root file system. It applies the migrations before the web
 server starts; a failed migration stops the start. Without the TLS files it does not start.
 
