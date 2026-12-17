@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d607f184a74d7503aeddfd88c8e157df",
+    "content-hash": "2f4d8c2f208ed5ab1cc811df176751c8",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -360,33 +360,224 @@
             "published-time": "2026-11-24T20:28:07+00:00"
         },
         {
-            "name": "oxid-nova/kernel",
-            "version": "0.1.0",
+            "name": "opis/json-schema",
+            "version": "2.6.3",
             "source": {
                 "type": "git",
-                "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b"
+                "url": "https://github.com/opis/json-schema.git",
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b",
-                "reference": "b8a43ef30ea137df25f1f1cf4b1df0fd98e8a69b",
+                "url": "https://api.github.com/repos/opis/json-schema/zipball/fa37275e1604aee00d2868a22c432302e4455751",
+                "reference": "fa37275e1604aee00d2868a22c432302e4455751",
+                "shasum": ""
+            },
+            "require": {
+                "ext-json": "*",
+                "opis/string": "^2.1",
+                "opis/uri": "^1.0",
+                "php": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "ext-bcmath": "*",
+                "ext-intl": "*",
+                "phpunit/phpunit": "^9.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Opis\\JsonSchema\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Sorin Sarca",
+                    "email": "sarca_sorin@hotmail.com"
+                },
+                {
+                    "name": "Marius Sarca",
+                    "email": "marius.sarca@gmail.com"
+                }
+            ],
+            "description": "Json Schema Validator for PHP",
+            "homepage": "https://opis.io/json-schema",
+            "keywords": [
+                "json",
+                "json-schema",
+                "schema",
+                "validation",
+                "validator"
+            ],
+            "support": {
+                "issues": "https://github.com/opis/json-schema/issues",
+                "source": "https://github.com/opis/json-schema/tree/2.6.3"
+            },
+            "time": "2026-11-24T20:14:32+00:00",
+            "published-time": "2026-11-24T20:18:28+00:00"
+        },
+        {
+            "name": "opis/string",
+            "version": "2.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/opis/string.git",
+                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/opis/string/zipball/56523d2610f4bf77b7400644b4cadf578b157a11",
+                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11",
+                "shasum": ""
+            },
+            "require": {
+                "ext-iconv": "*",
+                "ext-json": "*",
+                "php": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9.0"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "2.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Opis\\String\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Marius Sarca",
+                    "email": "marius.sarca@gmail.com"
+                },
+                {
+                    "name": "Sorin Sarca",
+                    "email": "sarca_sorin@hotmail.com"
+                }
+            ],
+            "description": "Multibyte strings as objects",
+            "homepage": "https://opis.io/string",
+            "keywords": [
+                "multi-byte",
+                "opis",
+                "string",
+                "string manipulation",
+                "utf-8"
+            ],
+            "support": {
+                "issues": "https://github.com/opis/string/issues",
+                "source": "https://github.com/opis/string/tree/2.2.0"
+            },
+            "time": "2026-11-24T21:41:01+00:00",
+            "published-time": "2026-11-24T21:46:44+00:00"
+        },
+        {
+            "name": "opis/uri",
+            "version": "1.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/opis/uri.git",
+                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/opis/uri/zipball/d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
+                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
+                "shasum": ""
+            },
+            "require": {
+                "opis/string": "^2.0",
+                "php": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "phpunit/phpunit": "^9"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Opis\\Uri\\": "src/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Marius Sarca",
+                    "email": "marius.sarca@gmail.com"
+                },
+                {
+                    "name": "Sorin Sarca",
+                    "email": "sarca_sorin@hotmail.com"
+                }
+            ],
+            "description": "Build, parse and validate URIs and URI-templates",
+            "homepage": "https://opis.io",
+            "keywords": [
+                "URI Template",
+                "parse url",
+                "punycode",
+                "uri",
+                "uri components",
+                "url",
+                "validate uri"
+            ],
+            "support": {
+                "issues": "https://github.com/opis/uri/issues",
+                "source": "https://github.com/opis/uri/tree/1.2.0"
+            },
+            "time": "2026-11-24T20:01:02+00:00",
+            "published-time": "2026-11-24T20:08:31+00:00"
+        },
+        {
+            "name": "oxid-nova/kernel",
+            "version": "0.2.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/oxid-nova/kernel.git",
+                "reference": "b38dcffcb7d42f394fd39d70e06f6980b2fc0f50"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/b38dcffcb7d42f394fd39d70e06f6980b2fc0f50",
+                "reference": "b38dcffcb7d42f394fd39d70e06f6980b2fc0f50",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
                 "oxid-nova/kernel-contracts": "^0.1",
+                "oxid-nova/platform-contracts": "^1.1",
                 "php": "^8.4",
                 "symfony/console": "^7.4",
                 "symfony/framework-bundle": "^7.4",
                 "symfony/runtime": "^8.2"
             },
             "require-dev": {
-                "opis/json-schema": "^2.6",
-                "oxid-nova/platform-contracts": "^1.0",
-                "oxid-nova/quality": "^1.2",
-                "symfony/yaml": "^8.1"
+                "oxid-nova/quality": "^1.3"
             },
             "bin": [
                 "bin/kernel"
@@ -432,10 +623,10 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/0.1.0",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.2.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-16T19:22:10+00:00"
+            "time": "2026-12-17T08:41:05+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
@@ -500,6 +691,83 @@
                 "issues": "https://github.com/oxid-nova/kernel-contracts/issues"
             },
             "time": "2026-12-16T19:18:14+00:00"
+        },
+        {
+            "name": "oxid-nova/platform-contracts",
+            "version": "1.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/oxid-nova/platform-contracts.git",
+                "reference": "c0ba2890499f91bf10e57d5eb6d1dd775883faca"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/c0ba2890499f91bf10e57d5eb6d1dd775883faca",
+                "reference": "c0ba2890499f91bf10e57d5eb6d1dd775883faca",
+                "shasum": ""
+            },
+            "require": {
+                "opis/json-schema": "^2.6",
+                "php": "^8.4",
+                "symfony/yaml": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "oxid-nova/quality": "^1.0",
+                "webonyx/graphql-php": "^15.53"
+            },
+            "bin": [
+                "bin/schema-compatibility"
+            ],
+            "type": "library",
+            "extra": {
+                "platform": {
+                    "api": [
+                        "v1"
+                    ],
+                    "graphql": [
+                        "v1"
+                    ]
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "OxidNova\\PlatformContracts\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "OxidNova\\PlatformContracts\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "phpcs": [
+                    "pre-commit-check --gate=phpcs"
+                ],
+                "phpstan": [
+                    "pre-commit-check --gate=phpstan"
+                ],
+                "phpmd": [
+                    "pre-commit-check --gate=phpmd"
+                ],
+                "dead-code": [
+                    "pre-commit-check --gate=dead-code"
+                ],
+                "boundaries": [
+                    "pre-commit-check --gate=boundaries"
+                ],
+                "test": [
+                    "pre-commit-check --gate=unit --gate=integration"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
+            "support": {
+                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.1.0",
+                "issues": "https://github.com/oxid-nova/platform-contracts/issues"
+            },
+            "time": "2026-12-17T08:37:57+00:00"
         },
         {
             "name": "psr/cache",
@@ -3068,6 +3336,83 @@
             ],
             "time": "2026-12-14T16:36:20+00:00",
             "published-time": "2026-12-16T08:38:00+00:00"
+        },
+        {
+            "name": "symfony/yaml",
+            "version": "v8.1.15",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/symfony/yaml.git",
+                "reference": "803d7c676f713d9ab1b6f2f2c7bde84213b0e33a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/symfony/yaml/zipball/803d7c676f713d9ab1b6f2f2c7bde84213b0e33a",
+                "reference": "803d7c676f713d9ab1b6f2f2c7bde84213b0e33a",
+                "shasum": ""
+            },
+            "require": {
+                "php": ">=8.4.1",
+                "symfony/polyfill-ctype": "^1.8"
+            },
+            "conflict": {
+                "symfony/console": "<7.4"
+            },
+            "require-dev": {
+                "symfony/console": "^7.4|^8.0",
+                "yaml/yaml-test-suite": "*"
+            },
+            "bin": [
+                "Resources/bin/yaml-lint"
+            ],
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Symfony\\Component\\Yaml\\": ""
+                },
+                "exclude-from-classmap": [
+                    "/Tests/"
+                ]
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Fabien Potencier",
+                    "email": "fabien@symfony.com"
+                },
+                {
+                    "name": "Symfony Community",
+                    "homepage": "https://symfony.com/contributors"
+                }
+            ],
+            "description": "Loads and dumps YAML files",
+            "homepage": "https://symfony.com",
+            "support": {
+                "source": "https://github.com/symfony/yaml/tree/v8.1.15"
+            },
+            "funding": [
+                {
+                    "url": "https://symfony.com/sponsor",
+                    "type": "custom"
+                },
+                {
+                    "url": "https://github.com/fabpot",
+                    "type": "github"
+                },
+                {
+                    "url": "https://github.com/nicolas-grekas",
+                    "type": "github"
+                },
+                {
+                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
+                    "type": "tidelift"
+                }
+            ],
+            "time": "2026-12-16T07:51:08+00:00",
+            "published-time": "2026-12-16T08:33:47+00:00"
         }
     ],
     "packages-dev": [
@@ -3270,287 +3615,17 @@
             "published-time": "2026-11-28T17:48:41+00:00"
         },
         {
-            "name": "opis/json-schema",
-            "version": "2.6.3",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/opis/json-schema.git",
-                "reference": "fa37275e1604aee00d2868a22c432302e4455751"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/opis/json-schema/zipball/fa37275e1604aee00d2868a22c432302e4455751",
-                "reference": "fa37275e1604aee00d2868a22c432302e4455751",
-                "shasum": ""
-            },
-            "require": {
-                "ext-json": "*",
-                "opis/string": "^2.1",
-                "opis/uri": "^1.0",
-                "php": "^7.4 || ^8.0"
-            },
-            "require-dev": {
-                "ext-bcmath": "*",
-                "ext-intl": "*",
-                "phpunit/phpunit": "^9.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "2.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Opis\\JsonSchema\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "Apache-2.0"
-            ],
-            "authors": [
-                {
-                    "name": "Sorin Sarca",
-                    "email": "sarca_sorin@hotmail.com"
-                },
-                {
-                    "name": "Marius Sarca",
-                    "email": "marius.sarca@gmail.com"
-                }
-            ],
-            "description": "Json Schema Validator for PHP",
-            "homepage": "https://opis.io/json-schema",
-            "keywords": [
-                "json",
-                "json-schema",
-                "schema",
-                "validation",
-                "validator"
-            ],
-            "support": {
-                "issues": "https://github.com/opis/json-schema/issues",
-                "source": "https://github.com/opis/json-schema/tree/2.6.3"
-            },
-            "time": "2026-11-24T20:14:32+00:00",
-            "published-time": "2026-11-24T20:18:28+00:00"
-        },
-        {
-            "name": "opis/string",
-            "version": "2.2.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/opis/string.git",
-                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/opis/string/zipball/56523d2610f4bf77b7400644b4cadf578b157a11",
-                "reference": "56523d2610f4bf77b7400644b4cadf578b157a11",
-                "shasum": ""
-            },
-            "require": {
-                "ext-iconv": "*",
-                "ext-json": "*",
-                "php": "^7.4 || ^8.0"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^9.0"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "2.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Opis\\String\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "Apache-2.0"
-            ],
-            "authors": [
-                {
-                    "name": "Marius Sarca",
-                    "email": "marius.sarca@gmail.com"
-                },
-                {
-                    "name": "Sorin Sarca",
-                    "email": "sarca_sorin@hotmail.com"
-                }
-            ],
-            "description": "Multibyte strings as objects",
-            "homepage": "https://opis.io/string",
-            "keywords": [
-                "multi-byte",
-                "opis",
-                "string",
-                "string manipulation",
-                "utf-8"
-            ],
-            "support": {
-                "issues": "https://github.com/opis/string/issues",
-                "source": "https://github.com/opis/string/tree/2.2.0"
-            },
-            "time": "2026-11-24T21:41:01+00:00",
-            "published-time": "2026-11-24T21:46:44+00:00"
-        },
-        {
-            "name": "opis/uri",
-            "version": "1.2.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/opis/uri.git",
-                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/opis/uri/zipball/d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
-                "reference": "d3d5d7fd43acb178d5dc16d2e1b18b2ab8235c47",
-                "shasum": ""
-            },
-            "require": {
-                "opis/string": "^2.0",
-                "php": "^7.4 || ^8.0"
-            },
-            "require-dev": {
-                "phpunit/phpunit": "^9"
-            },
-            "type": "library",
-            "extra": {
-                "branch-alias": {
-                    "dev-master": "1.x-dev"
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "Opis\\Uri\\": "src/"
-                }
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "Apache-2.0"
-            ],
-            "authors": [
-                {
-                    "name": "Marius Sarca",
-                    "email": "marius.sarca@gmail.com"
-                },
-                {
-                    "name": "Sorin Sarca",
-                    "email": "sarca_sorin@hotmail.com"
-                }
-            ],
-            "description": "Build, parse and validate URIs and URI-templates",
-            "homepage": "https://opis.io",
-            "keywords": [
-                "URI Template",
-                "parse url",
-                "punycode",
-                "uri",
-                "uri components",
-                "url",
-                "validate uri"
-            ],
-            "support": {
-                "issues": "https://github.com/opis/uri/issues",
-                "source": "https://github.com/opis/uri/tree/1.2.0"
-            },
-            "time": "2026-11-24T20:01:02+00:00",
-            "published-time": "2026-11-24T20:08:31+00:00"
-        },
-        {
-            "name": "oxid-nova/platform-contracts",
-            "version": "1.0.0",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/oxid-nova/platform-contracts.git",
-                "reference": "f6af6bd37aed3c2de3a8ffc193c1ae72f5b102b4"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/f6af6bd37aed3c2de3a8ffc193c1ae72f5b102b4",
-                "reference": "f6af6bd37aed3c2de3a8ffc193c1ae72f5b102b4",
-                "shasum": ""
-            },
-            "require": {
-                "php": "^8.4"
-            },
-            "require-dev": {
-                "opis/json-schema": "^2.6",
-                "oxid-nova/quality": "^1.0",
-                "symfony/yaml": "^8.2",
-                "webonyx/graphql-php": "^15.53"
-            },
-            "bin": [
-                "bin/schema-compatibility"
-            ],
-            "type": "library",
-            "extra": {
-                "platform": {
-                    "api": [
-                        "v1"
-                    ],
-                    "graphql": [
-                        "v1"
-                    ]
-                }
-            },
-            "autoload": {
-                "psr-4": {
-                    "OxidNova\\PlatformContracts\\": "src/"
-                }
-            },
-            "autoload-dev": {
-                "psr-4": {
-                    "OxidNova\\PlatformContracts\\Tests\\": "tests/"
-                }
-            },
-            "scripts": {
-                "phpcs": [
-                    "pre-commit-check --gate=phpcs"
-                ],
-                "phpstan": [
-                    "pre-commit-check --gate=phpstan"
-                ],
-                "phpmd": [
-                    "pre-commit-check --gate=phpmd"
-                ],
-                "dead-code": [
-                    "pre-commit-check --gate=dead-code"
-                ],
-                "boundaries": [
-                    "pre-commit-check --gate=boundaries"
-                ],
-                "test": [
-                    "pre-commit-check --gate=unit --gate=integration"
-                ]
-            },
-            "license": [
-                "proprietary"
-            ],
-            "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
-            "support": {
-                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.0.0",
-                "issues": "https://github.com/oxid-nova/platform-contracts/issues"
-            },
-            "time": "2026-12-16T17:20:48+00:00"
-        },
-        {
             "name": "oxid-nova/quality",
-            "version": "1.2.0",
+            "version": "1.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/quality.git",
-                "reference": "73b671fc30f2ecc66ef1406ccf6a48b11a29a6db"
+                "reference": "dee4d04532c022ea0855b017c83378b5529a6d85"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/73b671fc30f2ecc66ef1406ccf6a48b11a29a6db",
-                "reference": "73b671fc30f2ecc66ef1406ccf6a48b11a29a6db",
+                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/dee4d04532c022ea0855b017c83378b5529a6d85",
+                "reference": "dee4d04532c022ea0855b017c83378b5529a6d85",
                 "shasum": ""
             },
             "require": {
@@ -3585,7 +3660,7 @@
                 "source": "https://github.com/oxid-nova/quality/tree/tools-2",
                 "issues": "https://github.com/oxid-nova/quality/issues"
             },
-            "time": "2026-12-16T19:17:55+00:00"
+            "time": "2026-12-17T08:37:41+00:00"
         },
         {
             "name": "pdepend/pdepend",
@@ -5613,83 +5688,6 @@
             ],
             "time": "2026-12-15T16:55:30+00:00",
             "published-time": "2026-12-16T08:34:57+00:00"
-        },
-        {
-            "name": "symfony/yaml",
-            "version": "v7.4.27",
-            "source": {
-                "type": "git",
-                "url": "https://github.com/symfony/yaml.git",
-                "reference": "bba25f9fe739f3e6977d7a26f222a8afd7b8af4b"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://api.github.com/repos/symfony/yaml/zipball/bba25f9fe739f3e6977d7a26f222a8afd7b8af4b",
-                "reference": "bba25f9fe739f3e6977d7a26f222a8afd7b8af4b",
-                "shasum": ""
-            },
-            "require": {
-                "php": ">=8.2",
-                "symfony/deprecation-contracts": "^2.5|^3",
-                "symfony/polyfill-ctype": "^1.8"
-            },
-            "conflict": {
-                "symfony/console": "<6.4"
-            },
-            "require-dev": {
-                "symfony/console": "^6.4|^7.0|^8.0"
-            },
-            "bin": [
-                "Resources/bin/yaml-lint"
-            ],
-            "type": "library",
-            "autoload": {
-                "psr-4": {
-                    "Symfony\\Component\\Yaml\\": ""
-                },
-                "exclude-from-classmap": [
-                    "/Tests/"
-                ]
-            },
-            "notification-url": "https://packagist.org/downloads/",
-            "license": [
-                "MIT"
-            ],
-            "authors": [
-                {
-                    "name": "Fabien Potencier",
-                    "email": "fabien@symfony.com"
-                },
-                {
-                    "name": "Symfony Community",
-                    "homepage": "https://symfony.com/contributors"
-                }
-            ],
-            "description": "Loads and dumps YAML files",
-            "homepage": "https://symfony.com",
-            "support": {
-                "source": "https://github.com/symfony/yaml/tree/v7.4.27"
-            },
-            "funding": [
-                {
-                    "url": "https://symfony.com/sponsor",
-                    "type": "custom"
-                },
-                {
-                    "url": "https://github.com/fabpot",
-                    "type": "github"
-                },
-                {
-                    "url": "https://github.com/nicolas-grekas",
-                    "type": "github"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/symfony/symfony",
-                    "type": "tidelift"
-                }
-            ],
-            "time": "2026-12-16T07:48:08+00:00",
-            "published-time": "2026-12-16T08:31:21+00:00"
         },
         {
             "name": "theseer/tokenizer",

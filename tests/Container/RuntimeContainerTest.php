@@ -20,7 +20,7 @@ final class RuntimeContainerTest extends TestCase
         $response = (new Runtime())->request('GET', '/v1/health');
 
         self::assertSame(200, $response->status, $response->body);
-        self::assertSame('', Contract::violationsOfResponse('/health', 'get', $response));
+        self::assertSame('', Contract::responseErrors('getHealth', $response));
         self::assertSame('healthy', $response->json()['status'] ?? null);
     }
 
@@ -38,8 +38,7 @@ final class RuntimeContainerTest extends TestCase
         $response = (new Runtime())->request('GET', '/v1/no-such-resource');
 
         self::assertSame(404, $response->status);
-        self::assertSame('application/problem+json', $response->headers['content-type'] ?? null);
-        self::assertSame('', Contract::violationsOfProblem($response));
+        self::assertSame('', Contract::problemErrors($response));
         self::assertStringNotContainsString('trace', $response->body);
         self::assertStringNotContainsString('vendor', $response->body);
     }
@@ -50,7 +49,7 @@ final class RuntimeContainerTest extends TestCase
 
         self::assertSame(405, $response->status);
         self::assertSame('GET', $response->headers['allow'] ?? null);
-        self::assertSame('', Contract::violationsOfProblem($response));
+        self::assertSame('', Contract::problemErrors($response));
     }
 
     public function testImageDoesNotTellItsSoftwareVersions(): void

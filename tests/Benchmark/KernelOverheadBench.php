@@ -36,7 +36,7 @@ final class KernelOverheadBench extends TestCase
         sort($durations);
         $p95 = self::percentile($durations, 95);
         $report = sprintf(
-            "KernelOverheadBench: %d requests, p50 %.2f, p95 %.2f, p99 %.2f, max %.2f ms; budget p95 %.0f ms\n",
+            "\nKernelOverheadBench: %d requests, p50 %.2f, p95 %.2f, p99 %.2f, max %.2f ms; budget p95 %.0f ms\n",
             self::MEASURED_REQUESTS,
             self::percentile($durations, 50),
             $p95,

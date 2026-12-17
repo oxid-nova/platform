@@ -1,0 +1,54 @@
+#!/usr/bin/env sh
+# Makes a development certificate authority (CA), the certificate of the runtime and client certificates.
+# Development and tests only: the production CA and the rotation of certificates are not part of this script.
+#
+#   ./bin/dev-certificates.sh <folder> <client> [<client> ...]
+#
+# The folder must not hold a CA. It gets: ca.pem, ca.key, server.pem, server.key, and <client>.pem and
+# <client>.key for each client name. The certificates are valid for 30 days.
+# The folder holds private keys: it must be ignored by git (deploy/certificates is). The key files are
+# readable for each user, because the container user differs from the user of the host.
+set -eu
+
+if [ "$#" -lt 2 ]; then
+    echo "Usage: $0 <folder> <client> [<client> ...]" >&2
+    exit 2
+fi
+
+FOLDER="$1"
+shift
+if [ -e "$FOLDER/ca.pem" ]; then
+    echo "$FOLDER holds a certificate authority. Remove the folder to make a new one." >&2
+    exit 1
+fi
+mkdir -p "$FOLDER"
+FOLDER="$(realpath "$FOLDER")"
+
+cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
+# "true" in place of the gate: the wrapper builds the tools image if it is missing. The image has OpenSSL.
+GATE=true ./bin/pre-commit-check.sh >&2
+
+docker run --rm --user "$(id -u):$(id -g)" --volume "$FOLDER:/tls" --workdir /tls \
+    oxid-nova/quality-tools:tools-2-php8.4 sh -euc '
+        key() { openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:prime256v1 -out "$1" 2>/dev/null; }
+        # sign <name> <subject> <extensions>
+        sign() {
+            key "$1.key"
+            openssl req -new -key "$1.key" -subj "$2" -out request.csr
+            printf "%s\n" "$3" > extensions.cnf
+            openssl x509 -req -in request.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 \
+                -extfile extensions.cnf -out "$1.pem" 2>/dev/null
+        }
+        key ca.key
+        openssl req -x509 -new -key ca.key -subj "/CN=oxid-nova development CA" -days 30 -out ca.pem
+        names="DNS:localhost,IP:127.0.0.1,DNS:runtime-mysql,DNS:runtime-postgresql"
+        sign server "/CN=platform-runtime" "$(printf "subjectAltName=%s\nextendedKeyUsage=serverAuth" "$names")"
+        for client in "$@"; do
+            sign "$client" "/CN=$client" "extendedKeyUsage=clientAuth"
+        done
+        rm -f request.csr extensions.cnf ca.srl
+        chmod 644 ./*.pem ./*.key
+        chmod 600 ca.key
+    ' sh "$@"
+
+echo "Certificates in $FOLDER: ca server $*"
