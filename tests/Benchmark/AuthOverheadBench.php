@@ -16,7 +16,8 @@ use PHPUnit\Framework\TestCase;
  *
  * The difference of the two 95th percentiles is more than authentication alone: it holds the registry
  * lookup too. Budget: not more than 5 ms (provisional, sprint 04). "bin/container-test.sh" puts 10,000
- * clients and 10,000 tokens into the registry before this suite.
+ * clients, 10,000 tokens and 1,000 enabled plugins into the registry before this suite. The caller is the
+ * client of one of these plugins, so the token query also reads a plugin state (sprint 05).
  */
 final class AuthOverheadBench extends TestCase
 {
@@ -26,8 +27,8 @@ final class AuthOverheadBench extends TestCase
 
     public function testAuthenticationOverheadIsInsideTheBudget(): void
     {
-        $runtime = new Runtime('operator');
-        $bearer = $runtime->bearer('operator');
+        $runtime = new Runtime('bench-module');
+        $bearer = $runtime->bearer('bench-module');
         for ($request = 0; $request < self::WARM_UP_REQUESTS; $request++) {
             self::pair($runtime, $bearer);
         }

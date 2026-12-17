@@ -25,12 +25,14 @@ FAILED=""
 
 # "stranger" is signed by the certificate authority, but no client owns it. "intruder" comes from a
 # different certificate authority.
-./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger >/dev/null
+./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger module bench-module >/dev/null
 ./bin/dev-certificates.sh "$WORK/certificates/other-ca" intruder >/dev/null
 
 # The compose file reads these. The password and the certificates live only for this run.
 export PLATFORM_IMAGE="$IMAGE"
 export PLATFORM_PORT=18443
+PORT_NODE_B=18444
+NODE_B=nova-container-test-node-b
 export PLATFORM_CERTIFICATES="$WORK/certificates"
 PLATFORM_DB_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 export PLATFORM_DB_PASSWORD
@@ -44,7 +46,7 @@ runtime() {
 }
 
 cleanup() {
-    docker rm --force nova-container-test-without-mtls >/dev/null 2>&1 || true
+    docker rm --force nova-container-test-without-mtls "$NODE_B" >/dev/null 2>&1 || true
     for ENGINE in $ENGINES; do
         compose down --volumes --remove-orphans >/dev/null 2>&1 || true
     done
@@ -58,7 +60,7 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|workers|seeded clients):" "$LOG.out" || true
+        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|workers|seeded clients|seeded plugins):" "$LOG.out" || true
         return 0
     fi
     echo "[FAIL] $name"
@@ -69,7 +71,8 @@ check() {
 # The URL names the host "localhost": the web server refuses a request whose host is not in the TLS handshake.
 phpunit_suite() {
     docker run --rm --network host --user "$(id -u):$(id -g)" \
-        --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" --env PLATFORM_CERTIFICATES=/certificates \
+        --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" \
+        --env "PLATFORM_URL_NODE_B=https://localhost:${PORT_NODE_B}" --env PLATFORM_CERTIFICATES=/certificates \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
         oxid-nova/quality-tools:tools-2-php8.4 vendor/bin/phpunit --testsuite "$1"
@@ -93,7 +96,22 @@ clients_are_created() {
     runtime vendor/bin/kernel client:create operator /run/platform/tls/operator.pem \
         --scope=plugins:read --scope=plugins:write \
         && runtime vendor/bin/kernel client:create reader /run/platform/tls/reader.pem \
-            --scope=plugins:read --scope=catalog:read
+            --scope=plugins:read --scope=catalog:read \
+        && runtime vendor/bin/kernel client:create module /run/platform/tls/module.pem \
+            --scope=plugins:read --plugin=acme/lifecycle \
+        && runtime vendor/bin/kernel client:create bench-module /run/platform/tls/bench-module.pem \
+            --scope=plugins:read --plugin=bench/plugin-1
+}
+
+# A second platform node: the same image on the same database, with its own API port on the host.
+second_node_becomes_ready() {
+    compose run --detach --name "$NODE_B" --publish "127.0.0.1:${PORT_NODE_B}:8443" "runtime-$ENGINE" >/dev/null
+    attempts=0
+    until docker exec "$NODE_B" platform-healthcheck ready 2>/dev/null; do
+        attempts=$((attempts + 1))
+        test "$attempts" -lt 60 || return 1
+        sleep 1
+    done
 }
 
 root_file_system_is_read_only() {
@@ -182,16 +200,18 @@ for ENGINE in $ENGINES; do
     echo "== $ENGINE"
     check "$ENGINE: runtime becomes ready" compose up --detach --wait --wait-timeout 180
     check "$ENGINE: operator creates the clients" clients_are_created
+    check "$ENGINE: second node becomes ready" second_node_becomes_ready
     check "$ENGINE: root file system is read-only" root_file_system_is_read_only
     check "$ENGINE: health listener serves health only" health_listener_serves_health_only
     check "$ENGINE: health listener is closed for the network" health_listener_is_closed_for_the_network
     check "$ENGINE: container suite" phpunit_suite Container
-    check "$ENGINE: 10,000 clients and tokens for the benchmark" bench_data_is_seeded
+    check "$ENGINE: 10,000 clients and 1,000 plugins for the benchmark" bench_data_is_seeded
     check "$ENGINE: benchmark" phpunit_suite Benchmark
     check "$ENGINE: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
     check "$ENGINE: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
     check "$ENGINE: development override keeps authentication" override_starts_without_mtls_and_keeps_authentication
     check "$ENGINE: graceful stop" stops_without_an_error
+    docker rm --force "$NODE_B" >/dev/null 2>&1 || true
     compose down --volumes --remove-orphans >/dev/null 2>&1
 done
 

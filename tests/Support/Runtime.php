@@ -9,18 +9,26 @@ use RuntimeException;
 
 /**
  * HTTP client for the running platform runtime container. "bin/container-test.sh" starts the container,
- * makes the development certificates, and gives two environment variables: PLATFORM_URL (the API listener)
- * and PLATFORM_CERTIFICATES (the folder of the certificates).
+ * makes the development certificates, and gives three environment variables: PLATFORM_URL (the API listener),
+ * PLATFORM_URL_NODE_B (the API listener of a second node on the same database) and PLATFORM_CERTIFICATES
+ * (the folder of the certificates).
  */
 final class Runtime
 {
+    /** The setting that names the URL of the second platform node, which uses the same database. */
+    public const string NODE_B = 'PLATFORM_URL_NODE_B';
+
     private CurlHandle $connection;
+
+    /** @var array<string, string> the headers of the last response */
+    private array $received = [];
 
     /**
      * @param string|null $client name of the client certificate in the certificate folder; null for a
      *                            connection without a client certificate
+     * @param string $node the setting that names the URL of the platform node
      */
-    public function __construct(?string $client = 'operator')
+    public function __construct(?string $client = 'operator', private readonly string $node = 'PLATFORM_URL')
     {
         $this->connection = curl_init();
         curl_setopt($this->connection, CURLOPT_CAINFO, self::certificateFile('ca.pem'));
@@ -42,10 +50,56 @@ final class Runtime
         array $headers = [],
         array|string|null $body = null,
     ): RuntimeResponse {
-        $received = [];
+        $this->prepare($method, $path, $headers, $body);
+        $content = curl_exec($this->connection);
+        if (!is_string($content)) {
+            throw new RuntimeException('The runtime does not answer: ' . curl_error($this->connection));
+        }
+
+        return $this->response($content);
+    }
+
+    /**
+     * Sends the same request without a body over two connections at the same time.
+     *
+     * @param non-empty-string $method
+     * @param non-empty-string $path
+     * @param array<string, string> $headers
+     *
+     * @return array{RuntimeResponse, RuntimeResponse} the response of each connection
+     */
+    public static function atTheSameTime(self $first, self $second, string $method, string $path, array $headers): array
+    {
+        $both = curl_multi_init();
+        foreach ([$first, $second] as $runtime) {
+            $runtime->prepare($method, $path, $headers, null);
+            curl_multi_add_handle($both, $runtime->connection);
+        }
+        do {
+            curl_multi_exec($both, $running);
+            curl_multi_select($both, 0.05);
+        } while ($running > 0);
+        $responses = [];
+        foreach ([$first, $second] as $runtime) {
+            $responses[] = $runtime->response((string) curl_multi_getcontent($runtime->connection));
+            curl_multi_remove_handle($both, $runtime->connection);
+        }
+
+        return [$responses[0], $responses[1]];
+    }
+
+    /**
+     * @param non-empty-string $method
+     * @param non-empty-string $path
+     * @param array<string, string> $headers
+     * @param array<array-key, mixed>|string|null $body
+     */
+    private function prepare(string $method, string $path, array $headers, array|string|null $body): void
+    {
+        $this->received = [];
         $headers += is_array($body) ? ['Content-Type' => 'application/json'] : [];
         curl_setopt_array($this->connection, [
-            CURLOPT_URL => self::setting('PLATFORM_URL') . $path,
+            CURLOPT_URL => self::setting($this->node) . $path,
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_TIMEOUT => 10,
@@ -55,23 +109,23 @@ final class Runtime
                 $headers,
             ),
             CURLOPT_POSTFIELDS => is_array($body) ? json_encode($body, JSON_THROW_ON_ERROR) : (string) $body,
-            CURLOPT_HEADERFUNCTION => static function (CurlHandle $handle, string $line) use (&$received): int {
+            CURLOPT_HEADERFUNCTION => function (CurlHandle $handle, string $line): int {
                 $parts = explode(':', $line, 2);
                 if (count($parts) === 2) {
-                    $received[strtolower(trim($parts[0]))] = trim($parts[1]);
+                    $this->received[strtolower(trim($parts[0]))] = trim($parts[1]);
                 }
 
                 return strlen($line);
             },
         ]);
-        $content = curl_exec($this->connection);
-        if (!is_string($content)) {
-            throw new RuntimeException('The runtime does not answer: ' . curl_error($this->connection));
-        }
+    }
+
+    private function response(string $content): RuntimeResponse
+    {
         $status = curl_getinfo($this->connection, CURLINFO_RESPONSE_CODE);
         $seconds = curl_getinfo($this->connection, CURLINFO_TOTAL_TIME);
 
-        return new RuntimeResponse($status, $received, $content, $seconds * 1000.0);
+        return new RuntimeResponse($status, $this->received, $content, $seconds * 1000.0);
     }
 
     /**
