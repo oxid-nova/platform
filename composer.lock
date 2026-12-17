@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "2f4d8c2f208ed5ab1cc811df176751c8",
+    "content-hash": "02a3886291c324433ddb8b33367340ed",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -554,23 +554,23 @@
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "0.2.0",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "b38dcffcb7d42f394fd39d70e06f6980b2fc0f50"
+                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/b38dcffcb7d42f394fd39d70e06f6980b2fc0f50",
-                "reference": "b38dcffcb7d42f394fd39d70e06f6980b2fc0f50",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/fa30eb69ec57af4886fa402769c622b4a29e9b81",
+                "reference": "fa30eb69ec57af4886fa402769c622b4a29e9b81",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
                 "oxid-nova/kernel-contracts": "^0.1",
-                "oxid-nova/platform-contracts": "^1.1",
+                "oxid-nova/platform-contracts": "^1.2",
                 "php": "^8.4",
                 "symfony/console": "^7.4",
                 "symfony/framework-bundle": "^7.4",
@@ -623,10 +623,10 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/0.2.0",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.3.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-17T08:41:05+00:00"
+            "time": "2026-12-17T13:09:14+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
@@ -694,16 +694,16 @@
         },
         {
             "name": "oxid-nova/platform-contracts",
-            "version": "1.1.0",
+            "version": "1.2.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/platform-contracts.git",
-                "reference": "c0ba2890499f91bf10e57d5eb6d1dd775883faca"
+                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/c0ba2890499f91bf10e57d5eb6d1dd775883faca",
-                "reference": "c0ba2890499f91bf10e57d5eb6d1dd775883faca",
+                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/404e1505a0002963317df5c1f7ac4b36d9c6d54c",
+                "reference": "404e1505a0002963317df5c1f7ac4b36d9c6d54c",
                 "shasum": ""
             },
             "require": {
@@ -764,10 +764,10 @@
             ],
             "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
             "support": {
-                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.1.0",
+                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.2.0",
                 "issues": "https://github.com/oxid-nova/platform-contracts/issues"
             },
-            "time": "2026-12-17T08:37:57+00:00"
+            "time": "2026-12-17T13:04:16+00:00"
         },
         {
             "name": "psr/cache",
