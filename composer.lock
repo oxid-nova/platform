@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5bbe8fec8d03279109439f2a017ee3d7",
+    "content-hash": "0035dff8a80ec25184b5d24217b72cfc",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -554,16 +554,16 @@
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "0.5.0",
+            "version": "dev-sprint-09-hardening",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "e7ebfc48c736ff2ef43601db61b94f58eb3a1885"
+                "reference": "8f236a696abc57351baf6402cb9192016d2efa31"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/e7ebfc48c736ff2ef43601db61b94f58eb3a1885",
-                "reference": "e7ebfc48c736ff2ef43601db61b94f58eb3a1885",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/8f236a696abc57351baf6402cb9192016d2efa31",
+                "reference": "8f236a696abc57351baf6402cb9192016d2efa31",
                 "shasum": ""
             },
             "require": {
@@ -573,7 +573,7 @@
                 "ext-pcntl": "*",
                 "ext-sodium": "*",
                 "oxid-nova/kernel-contracts": "^0.2",
-                "oxid-nova/platform-contracts": "^1.4",
+                "oxid-nova/platform-contracts": "dev-sprint-09-hardening as 1.5.0",
                 "php": "^8.4",
                 "symfony/amqp-messenger": "^7.4",
                 "symfony/console": "^7.4",
@@ -583,7 +583,7 @@
                 "symfony/runtime": "^8.2"
             },
             "require-dev": {
-                "oxid-nova/quality": "^1.3",
+                "oxid-nova/quality": "dev-sprint-09-gate-scope as 1.6.0",
                 "symfony/doctrine-messenger": "^7.4"
             },
             "bin": [
@@ -630,10 +630,10 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/0.5.0",
+                "source": "https://github.com/oxid-nova/kernel/tree/sprint-09-hardening",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-18T12:59:10+00:00"
+            "time": "2026-12-18T17:09:15+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
@@ -701,16 +701,16 @@
         },
         {
             "name": "oxid-nova/platform-contracts",
-            "version": "1.4.0",
+            "version": "dev-sprint-09-hardening",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/platform-contracts.git",
-                "reference": "533ff2bdfbfb421f1e71d7d1d3754b85e62d6df9"
+                "reference": "3898dc41a260919a4cddbfab0d7c0135cadd6e01"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/533ff2bdfbfb421f1e71d7d1d3754b85e62d6df9",
-                "reference": "533ff2bdfbfb421f1e71d7d1d3754b85e62d6df9",
+                "url": "https://api.github.com/repos/oxid-nova/platform-contracts/zipball/3898dc41a260919a4cddbfab0d7c0135cadd6e01",
+                "reference": "3898dc41a260919a4cddbfab0d7c0135cadd6e01",
                 "shasum": ""
             },
             "require": {
@@ -771,10 +771,10 @@
             ],
             "description": "Machine-readable contracts of the commerce platform: OpenAPI (merchant REST API), GraphQL SDL (storefront), JSON Schemas (events, hooks, bulk records, plugin manifest).",
             "support": {
-                "source": "https://github.com/oxid-nova/platform-contracts/tree/1.4.0",
+                "source": "https://github.com/oxid-nova/platform-contracts/tree/sprint-09-hardening",
                 "issues": "https://github.com/oxid-nova/platform-contracts/issues"
             },
-            "time": "2026-12-18T12:46:01+00:00"
+            "time": "2026-12-18T16:57:05+00:00"
         },
         {
             "name": "psr/cache",
@@ -4187,16 +4187,16 @@
         },
         {
             "name": "oxid-nova/quality",
-            "version": "1.4.0",
+            "version": "dev-sprint-09-gate-scope",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/quality.git",
-                "reference": "865eaa2581e95070c04fbbbfb4f078b6b3ee8b96"
+                "reference": "1f850c239067c2d0df4a71e37089919e5b208ec0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/865eaa2581e95070c04fbbbfb4f078b6b3ee8b96",
-                "reference": "865eaa2581e95070c04fbbbfb4f078b6b3ee8b96",
+                "url": "https://api.github.com/repos/oxid-nova/quality/zipball/1f850c239067c2d0df4a71e37089919e5b208ec0",
+                "reference": "1f850c239067c2d0df4a71e37089919e5b208ec0",
                 "shasum": ""
             },
             "require": {
@@ -4228,10 +4228,10 @@
             ],
             "description": "Shared quality gate of the oxid-nova packages: rule sets, the gate script, the dependency gate and the repository template.",
             "support": {
-                "source": "https://github.com/oxid-nova/quality/tree/tools-3",
+                "source": "https://github.com/oxid-nova/quality/tree/sprint-09-gate-scope",
                 "issues": "https://github.com/oxid-nova/quality/issues"
             },
-            "time": "2026-12-17T17:14:59+00:00"
+            "time": "2026-12-18T15:57:02+00:00"
         },
         {
             "name": "pdepend/pdepend",
@@ -6312,9 +6312,32 @@
             "published-time": "2025-12-08T11:19:39+00:00"
         }
     ],
-    "aliases": [],
+    "aliases": [
+        {
+            "package": "oxid-nova/kernel",
+            "version": "dev-sprint-09-hardening",
+            "alias": "0.6.0",
+            "alias_normalized": "0.6.0.0"
+        },
+        {
+            "package": "oxid-nova/platform-contracts",
+            "version": "dev-sprint-09-hardening",
+            "alias": "1.5.0",
+            "alias_normalized": "1.5.0.0"
+        },
+        {
+            "package": "oxid-nova/quality",
+            "version": "dev-sprint-09-gate-scope",
+            "alias": "1.6.0",
+            "alias_normalized": "1.6.0.0"
+        }
+    ],
     "minimum-stability": "stable",
-    "stability-flags": {},
+    "stability-flags": {
+        "oxid-nova/kernel": 20,
+        "oxid-nova/platform-contracts": 20,
+        "oxid-nova/quality": 20
+    },
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {

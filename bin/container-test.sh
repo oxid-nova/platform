@@ -12,6 +12,11 @@
 # cannot show: the user, the read-only file system, the start order, the listeners, the worker restarts,
 # the signing key, the stop.
 #
+# Before the transports of an engine, the script proves the rolling update and the rollback (architecture
+# document, section 15.2): the image of the release PREVIOUS_RELEASE and the new image work on one database
+# at the same time, the new node is removed again, and then each container gets the new image (suite "Upgrade").
+# With RabbitMQ the broker listens with TLS only, and two relay workers and two delivery workers run.
+#
 # The suite "Delivery" tests the platform together with the example merchant application
 # "oxid-nova/merchant-server" (tier 3): its own image, its own database, the merchant SDK. The image is built
 # from the release that MERCHANT_SERVER_REF names. Set MERCHANT_SERVER_CONTEXT to a local folder
@@ -34,6 +39,9 @@ case "${2:-all}" in
 esac
 
 IMAGE="$(./bin/build-image.sh)"
+# The release before this one, for the rolling update. Set it to the newest release tag after each release.
+PREVIOUS_RELEASE=0.5.1
+PREVIOUS_IMAGE="$(./bin/build-image.sh "$PREVIOUS_RELEASE")"
 
 # The example merchant application. COMPOSER_AUTH, when it is set, is a build secret; it is not stored in
 # the image.
@@ -51,14 +59,18 @@ WORK="$(mktemp -d)"
 BENCHMARK_RESULTS="${BENCHMARK_RESULTS:-$PWD/build/benchmarks}"
 mkdir -p "$BENCHMARK_RESULTS"
 LOG="$WORK/log"
+# The folder of the event receiver of the benchmark. It is empty until a run starts the receiver.
+RECEIVER_LOG="$WORK/receiver-none"
+mkdir -p "$RECEIVER_LOG"
 FAILED=""
 
 # "stranger" is signed by the certificate authority, but no client owns it. "intruder" comes from a
 # different certificate authority.
 # "receiver" is the server certificate of the event receiver of the benchmark. "merchant-server" is the
 # server certificate of the example merchant application, and "state-log" the client certificate of its module.
+# "rabbitmq" is the server certificate of the broker. "auditor" is the client that exports the audit log.
 ./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger module bench-module host:receiver \
-    state-log host:merchant-server >/dev/null
+    state-log host:merchant-server host:rabbitmq auditor >/dev/null
 ./bin/dev-certificates.sh "$WORK/certificates/other-ca" intruder >/dev/null
 
 # The compose file reads these. The passwords, the secret key and the certificates live only for this run.
@@ -80,14 +92,27 @@ MERCHANT_DB=nova-container-test-merchant-db
 PORT_MERCHANT=18445
 MERCHANT_DB_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 
+# The key of a client certificate is readable for the owner only. The user of the merchant application
+# container differs from the user of the host, so that container gets copies that live for this run.
+MERCHANT_TLS="$WORK/merchant-tls"
+mkdir -p "$MERCHANT_TLS"
+for file in ca.pem operator.pem operator.key state-log.pem state-log.key merchant-server.pem merchant-server.key; do
+    cp "$WORK/certificates/$file" "$MERCHANT_TLS/$file"
+done
+chmod 755 "$MERCHANT_TLS" && chmod 644 "$MERCHANT_TLS"/*
+
 # select_transport <doctrine|amqp>: the transport DSN of the runtime and the compose profile of the broker.
 select_transport() {
     TRANSPORT="$1"
     BROKER_PROFILE=""
+    WORKERS=""
     export MESSENGER_TRANSPORT_DSN="doctrine://default"
     if [ "$TRANSPORT" = "amqp" ]; then
         BROKER_PROFILE="amqp-$ENGINE"
-        export MESSENGER_TRANSPORT_DSN="amqp://nova:${PLATFORM_AMQP_PASSWORD}@rabbitmq:5672/%2f"
+        # Two workers of each kind: the workers of one kind must not do the work of an event two times.
+        WORKERS="--scale relay-$ENGINE=2 --scale deliver-$ENGINE=2"
+        broker="rabbitmq:5671/%2f?cacert=/run/platform/tls/ca.pem"
+        export MESSENGER_TRANSPORT_DSN="amqps://nova:${PLATFORM_AMQP_PASSWORD}@${broker}"
     fi
 }
 
@@ -151,7 +176,7 @@ phpunit_suite() {
         --env "PLATFORM_MERCHANT_URL=https://merchant-server:${PORT_MERCHANT}" \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" --volume "$RECEIVER_LOG:/receiver-log:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
-        oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --testsuite "$1"
+        oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --testsuite "$@"
 }
 
 runs_as_platform_user() { test "$(docker run --rm "$IMAGE" id -u)" = "10001"; }
@@ -225,7 +250,7 @@ merchant_image_has_no_platform_package() {
 # merchant_sdk_registers: the command of the merchant SDK in the image of the merchant application, with the
 # client of the operator (scope "plugins:write"). It reads the modules of the application from Composer.
 merchant_sdk_registers() {
-    docker run --rm --network nova-container-test_default --volume "$PLATFORM_CERTIFICATES:/run/merchant/tls:ro" \
+    docker run --rm --network nova-container-test_default --volume "$MERCHANT_TLS:/run/merchant/tls:ro" \
         --env "PLATFORM_API_URL=https://runtime-$ENGINE:8443" --env PLATFORM_CLIENT_ID=operator \
         --env PLATFORM_CLIENT_CERTIFICATE=/run/merchant/tls/operator.pem \
         --env PLATFORM_CLIENT_KEY=/run/merchant/tls/operator.key \
@@ -270,7 +295,7 @@ merchant_application_becomes_ready() {
     docker run --detach --name "$MERCHANT" --network nova-container-test_default --network-alias merchant-server \
         --publish "127.0.0.1:${PORT_MERCHANT}:8443" --read-only --tmpfs /tmp \
         --security-opt no-new-privileges:true \
-        --volume "$PLATFORM_CERTIFICATES:/run/merchant/tls:ro" --volume "$MERCHANT_KEYS:/run/merchant/signing-keys:ro" \
+        --volume "$MERCHANT_TLS:/run/merchant/tls:ro" --volume "$MERCHANT_KEYS:/run/merchant/signing-keys:ro" \
         --env "PLATFORM_API_URL=https://runtime-$ENGINE:8443" --env PLATFORM_CLIENT_ID=state-log \
         --env PLATFORM_CLIENT_CERTIFICATE=/run/merchant/tls/state-log.pem \
         --env PLATFORM_CLIENT_KEY=/run/merchant/tls/state-log.key \
@@ -302,9 +327,14 @@ merchant_application_has_no_failure() {
     ! grep -E "merchant-server (error|critical)|PHP (Fatal|Warning)|Uncaught" "$LOG"
 }
 
-clients_are_created() {
+operator_client_is_created() {
     runtime vendor/bin/kernel client:create operator /run/platform/tls/operator.pem \
-        --scope=plugins:read --scope=plugins:write \
+        --scope=plugins:read --scope=plugins:write
+}
+
+clients_are_created() {
+    operator_client_is_created \
+        && runtime vendor/bin/kernel client:create auditor /run/platform/tls/auditor.pem --scope=audit:read \
         && runtime vendor/bin/kernel client:create reader /run/platform/tls/reader.pem \
             --scope=plugins:read --scope=catalog:read \
         && runtime vendor/bin/kernel client:create module /run/platform/tls/module.pem \
@@ -398,10 +428,127 @@ events_left_the_transport() {
         && test "$(echo "SELECT COUNT(*) FROM $other;" | sql)" = "0"
 }
 
-# worker_stops_without_an_error <relay|deliver>
+# worker_stops_without_an_error <relay|deliver>: each container of the worker ends with exit code 0.
 worker_stops_without_an_error() {
-    container="$(compose ps --quiet "$1-$ENGINE")"
-    compose stop "$1-$ENGINE" && test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0"
+    containers="$(compose ps --quiet "$1-$ENGINE")"
+    compose stop "$1-$ENGINE" || return 1
+    for container in $containers; do
+        test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0" || return 1
+    done
+}
+
+# Development keys (requirements review after sprint 05, finding F-15): the key of a client and the key of
+# the certificate authority are readable for the owner only. A container reads the key of the runtime and
+# the key of a host certificate with another user.
+key_files_have_the_modes_of_their_use() {
+    modes="$(cd "$PLATFORM_CERTIFICATES" && stat -c '%a %n' ca.key operator.key auditor.key server.key rabbitmq.key)"
+    echo "$modes"
+    test "$modes" = "$(printf '600 ca.key\n600 operator.key\n600 auditor.key\n644 server.key\n644 rabbitmq.key')"
+}
+
+# The image holds no private key and no certificate of the deployment: they come in at run time.
+image_holds_no_key() {
+    found="$(docker run --rm --entrypoint sh "$IMAGE" -c \
+        "find /app /etc/caddy /run -name '*.key' -o -name '*.pem' -o -name '*.p12' 2>/dev/null \
+            | grep -v /vendor/ || true")"
+    echo "key files in the image: ${found:-none}"
+    test -z "$found"
+}
+
+# The broker has no listener without TLS, and the workers of each kind run two times.
+broker_listens_with_tls_only() {
+    runtime php -r '
+        $isOpen = static fn (int $port): bool => @fsockopen("rabbitmq", $port, $code, $text, 2) !== false;
+        exit(!$isOpen(5672) && $isOpen(5671) ? 0 : 1);
+    '
+}
+
+two_workers_of_each_kind_run() {
+    relays="$(compose ps --quiet --status running "relay-$ENGINE" | wc -l)"
+    deliverers="$(compose ps --quiet --status running "deliver-$ENGINE" | wc -l)"
+    echo "workers: $relays relay, $deliverers delivery"
+    test "$relays" = "2" && test "$deliverers" = "2"
+}
+
+# Two relay workers do not send one event two times, and two delivery workers do not read one event two
+# times: no plugin has two deliveries of one event. The check runs after the benchmark, whose plugins stay
+# (the deliveries of an uninstalled plugin are removed; a done delivery is kept for 24 hours).
+no_event_is_relayed_two_times() {
+    deliveries="$(echo "SELECT COUNT(*) FROM kernel_deliveries;" | sql)"
+    twice="$(echo "SELECT COUNT(*) FROM (SELECT event_id FROM kernel_deliveries GROUP BY event_id, plugin_id
+        HAVING COUNT(*) > 1) AS repeated;" | sql)"
+    echo "events: $deliveries deliveries, $twice of them two times for one plugin"
+    test "$deliveries" -gt 0 && test "$twice" = "0"
+}
+
+# token_status <client>: the status of a token request of the client, from the host.
+token_status() {
+    docker run --rm --network host --user "$(id -u):$(id -g)" --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
+        oxid-nova/quality-tools:tools-3-php8.4 php -r '
+            $request = curl_init("https://localhost:" . $argv[2] . "/v1/oauth/token");
+            curl_setopt_array($request, [
+                CURLOPT_CAINFO => "/certificates/ca.pem",
+                CURLOPT_SSLCERT => "/certificates/$argv[1].pem",
+                CURLOPT_SSLKEY => "/certificates/$argv[1].key",
+                CURLOPT_POSTFIELDS => "grant_type=client_credentials&client_id=$argv[1]",
+                CURLOPT_RETURNTRANSFER => true,
+            ]);
+            curl_exec($request);
+            echo curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+        ' "$1" "$PLATFORM_PORT"
+}
+
+# The operator manages a client in the running container, and the audit log has the changes.
+operator_disables_a_client() {
+    test "$(token_status reader)" = "200" \
+        && runtime vendor/bin/kernel client:revoke-tokens reader \
+        && runtime vendor/bin/kernel client:disable reader \
+        && test "$(token_status reader)" = "401" && test "$(token_status operator)" = "200" \
+        && runtime vendor/bin/kernel audit:export >"$LOG.audit" \
+        && test "$(grep -c '"client_id":"reader","token_id":null,"operation":"client:disable"' "$LOG.audit")" = "1" \
+        && test "$(grep -c '"operation":"client:revoke-tokens"' "$LOG.audit")" = "1"
+}
+
+# Rolling update and rollback (architecture document, section 15.2): the node of the previous release and a
+# node of the new image work on one database; the new node is removed; then each container gets the new image.
+previous_release_becomes_ready() {
+    export PLATFORM_IMAGE="$PREVIOUS_IMAGE"
+    compose up --detach --wait --wait-timeout 180
+    started="$?"
+    export PLATFORM_IMAGE="$IMAGE"
+    test "$started" = "0" && operator_client_is_created
+}
+
+new_node_joins_the_previous_release() {
+    second_node_becomes_ready \
+        && docker logs "$NODE_B" 2>&1 | grep -E "[1-9][0-9]* migrations? applied"
+}
+
+new_node_is_removed() {
+    docker rm --force --volumes "$NODE_B" >/dev/null
+}
+
+each_container_gets_the_new_image() {
+    compose up --detach --wait --wait-timeout 180 \
+        && test "$(docker inspect --format '{{.Config.Image}}' "$(compose ps --quiet "runtime-$ENGINE")")" = "$IMAGE" \
+        && test "$(docker inspect --format '{{.Config.Image}}' "$(compose ps --quiet "deliver-$ENGINE")")" = "$IMAGE"
+}
+
+rolling_update() {
+    select_transport doctrine
+    RUN="$ENGINE, update from $PREVIOUS_RELEASE"
+    echo "== $RUN"
+    check "$RUN: runtime of the previous release becomes ready" previous_release_becomes_ready
+    check "$RUN: previous release takes a plugin" phpunit_suite Upgrade --filter testPreviousReleaseTakesAPlugin
+    check "$RUN: node of the new image joins and applies its migrations" new_node_joins_the_previous_release
+    check "$RUN: both releases work on one database" phpunit_suite Upgrade --filter testBothReleasesWorkOnOneDatabase
+    check "$RUN: rollback, the new node is removed" new_node_is_removed
+    check "$RUN: previous release works after the rollback" \
+        phpunit_suite Upgrade --filter testPreviousReleaseWorksAfterTheRollback
+    check "$RUN: each container gets the new image" each_container_gets_the_new_image
+    check "$RUN: new release works with the data of the previous one" \
+        phpunit_suite Upgrade --filter testNewReleaseWorksWithTheDataOfThePreviousOne
+    compose down --volumes --remove-orphans >/dev/null 2>&1
 }
 
 migrations_end_before_the_first_worker_starts() {
@@ -428,7 +575,9 @@ stops_without_an_error() {
 }
 
 NO_DATABASE="mysql://nova:none@127.0.0.1:9/nova"
-echo "Image: $IMAGE"
+echo "Image: $IMAGE (previous release: $PREVIOUS_IMAGE)"
+check "key files have the modes of their use" key_files_have_the_modes_of_their_use
+check "image holds no key and no certificate" image_holds_no_key
 check "process user is not root" runs_as_platform_user
 check "merchant application has the merchant SDK as its only platform package" merchant_image_has_no_platform_package
 check "no mutual TLS and no override: the start stops" start_fails "needs mutual TLS" --env "DATABASE_URL=$NO_DATABASE"
@@ -447,13 +596,19 @@ check "unsupported engine: the start stops before the web server" \
 
 for ENGINE in $ENGINES; do
     DATABASE="$ENGINE"
+    rolling_update
     for TRANSPORT in $TRANSPORTS; do
         select_transport "$TRANSPORT"
         RUN="$ENGINE, $TRANSPORT"
         echo "== $RUN"
-        check "$RUN: runtime becomes ready" compose up --detach --wait --wait-timeout 180
+        # WORKERS holds separate options: no quotes.
+        check "$RUN: runtime becomes ready" compose up --detach --wait --wait-timeout 180 $WORKERS
         check "$RUN: operator creates the clients" clients_are_created
         check "$RUN: second node becomes ready" second_node_becomes_ready
+        if [ "$TRANSPORT" = "amqp" ]; then
+            check "$RUN: broker listens with TLS only" broker_listens_with_tls_only
+            check "$RUN: two relay workers and two delivery workers run" two_workers_of_each_kind_run
+        fi
         check "$RUN: root file system is read-only" root_file_system_is_read_only
         check "$RUN: health listener serves health only" health_listener_serves_health_only
         check "$RUN: health listener is closed for the network" health_listener_is_closed_for_the_network
@@ -473,6 +628,10 @@ for ENGINE in $ENGINES; do
         check "$RUN: events of the state changes left the transport" events_left_the_transport
         check "$RUN: 10,000 clients, 1,000 plugins and 100,000 events for the benchmark" bench_data_is_seeded
         check "$RUN: benchmark" phpunit_suite Benchmark
+        if [ "$TRANSPORT" = "amqp" ]; then
+            check "$RUN: no event has two deliveries for one plugin" no_event_is_relayed_two_times
+        fi
+        check "$RUN: operator disables a client; the audit log has the changes" operator_disables_a_client
         check "$RUN: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
         check "$RUN: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
         check "$RUN: development override keeps authentication" override_starts_without_mtls_and_keeps_authentication

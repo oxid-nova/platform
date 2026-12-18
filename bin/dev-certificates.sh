@@ -10,8 +10,10 @@
 # name (<name>.pem, <name>.key), for the delivery of events.
 # The certificate of the runtime is also a client certificate: the platform presents it to a merchant
 # application when it delivers an event.
-# The folder holds private keys: it must be ignored by git (deploy/certificates is). The key files are
-# readable for each user, because the container user differs from the user of the host.
+# The folder holds private keys: it must be ignored by git (deploy/certificates is).
+# The key of the runtime and the key of a host certificate are readable for each user, because the user of
+# the container that reads them differs from the user of the host. The key of a client certificate and the
+# key of the certificate authority are readable for the owner only.
 set -eu
 
 if [ "$#" -lt 2 ]; then
@@ -58,8 +60,12 @@ docker run --rm --user "$(id -u):$(id -g)" --volume "$FOLDER:/tls" --workdir /tl
             esac
         done
         rm -f request.csr extensions.cnf ca.srl
-        chmod 644 ./*.pem ./*.key
-        chmod 600 ca.key
+        chmod 644 ./*.pem
+        chmod 600 ./*.key
+        chmod 644 server.key
+        for client in "$@"; do
+            case "$client" in host:*) chmod 644 "${client#host:}.key" ;; esac
+        done
     ' sh "$@"
 
 echo "Certificates in $FOLDER: ca server $*"

@@ -21,6 +21,9 @@
         <testsuite name="Delivery">
             <directory>tests/Delivery</directory>
         </testsuite>
+        <testsuite name="Upgrade">
+            <directory>tests/Upgrade</directory>
+        </testsuite>
         <testsuite name="Benchmark">
             <directory suffix="Bench.php">tests/Benchmark</directory>
         </testsuite>

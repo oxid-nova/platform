@@ -110,6 +110,25 @@ server starts; a failed migration stops the start. Without the TLS files it does
 
 The three worker values and the token lifetime are provisional.
 
+## Upgrade and rollback
+
+The procedure of the architecture document, section 15.2, for an installation with more than one runtime
+container. `bin/container-test.sh` proves it for each release with the release before it (`PREVIOUS_RELEASE`).
+
+1. Read the changelog of the new release (`CHANGELOG.md` here and in `oxid-nova/kernel`).
+2. Change the image tag (`PLATFORM_IMAGE`) and start **one** container with the new image. It applies the
+   migrations at its start, before its web server answers. The containers of the release before continue to
+   answer: a migration does not remove or rename what that release reads or writes.
+3. Wait until the health check of the new container shows "healthy". Then replace each other runtime
+   container and each worker container (`events:deliver`, `outbox:relay`).
+4. Make sure that `GET /v1/health` shows "healthy" on each container.
+
+Rollback: if the health check of the new container fails, or the error rate increases, remove the containers
+with the new image and set the tag of the release before. The database stays as it is: the release before
+works with the migrated database. Do not go back more than one release.
+
+Limits of the proof: one release back, the database transport, no load during the update.
+
 ## Development
 
 Docker is the only tool that the host needs.
