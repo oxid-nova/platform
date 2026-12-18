@@ -94,6 +94,11 @@ final class DeliveryFlowTest extends TestCase
         $runtime = new Runtime('operator');
         $operator = $runtime->bearer('operator');
         $id = self::idOf($runtime, $operator, MerchantServer::MODULE);
+        // The module handled its second enable: no request to the module is on its way at the uninstall.
+        // With RabbitMQ that event comes after the kept events, when the queue was empty for a moment.
+        self::assertTrue(self::handledItsEnables(2, $id), 'The module got its second enable.');
+        $probe = self::idOf($runtime, $operator, 'acme/probe-' . Runtime::transport());
+        self::assertCount(4, MerchantServer::changes($probe), 'No event came two times.');
 
         self::assertSame(204, $runtime->request('DELETE', '/v1/plugins/' . $id, $operator)->status);
         $later = self::register($runtime, $operator, 'acme/later-' . Runtime::transport());
@@ -130,6 +135,19 @@ final class DeliveryFlowTest extends TestCase
             'base_url' => 'https://merchant-server:8443',
             'manifest' => ['api' => 'v1'],
         ])->text('id');
+    }
+
+    private static function handledItsEnables(int $number, string $id): bool
+    {
+        $end = microtime(true) + self::BUDGET;
+        do {
+            if (count(self::changesTo('enabled', MerchantServer::changes($id))) >= $number) {
+                return true;
+            }
+            usleep(200_000);
+        } while (microtime(true) < $end);
+
+        return false;
     }
 
     /**

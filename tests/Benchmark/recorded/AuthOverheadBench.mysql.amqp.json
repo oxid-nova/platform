@@ -1,0 +1,8 @@
+{
+    "name": "AuthOverheadBench",
+    "engine": "mysql",
+    "transport": "amqp",
+    "value": 3.279,
+    "unit": "ms",
+    "budget": 7.776
+}

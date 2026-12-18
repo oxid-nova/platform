@@ -1,0 +1,8 @@
+{
+    "name": "AuthOverheadBench",
+    "engine": "postgresql",
+    "transport": "amqp",
+    "value": 2.607,
+    "unit": "ms",
+    "budget": 7.338
+}

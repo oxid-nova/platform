@@ -1,0 +1,8 @@
+{
+    "name": "KernelOverheadBench",
+    "engine": "postgresql",
+    "transport": "doctrine",
+    "value": 2.858,
+    "unit": "ms",
+    "budget": 20.0
+}

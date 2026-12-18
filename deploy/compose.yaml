@@ -6,14 +6,15 @@
 #   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile postgresql up --wait
 #
 # The event bus uses the database transport. For RabbitMQ set MESSENGER_TRANSPORT_DSN in deploy/.env to
-# amqp://nova:<PLATFORM_AMQP_PASSWORD>@rabbitmq:5672/%2f and add the profile of the broker and the relay:
+# amqps://nova:<PLATFORM_AMQP_PASSWORD>@rabbitmq:5671/%2f?cacert=/run/platform/tls/ca.pem and add the profile
+# of the broker and the relay. The broker listens with TLS only; its certificate is certificates/rabbitmq.pem:
 #
 #   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql --profile amqp-mysql up --wait
 #   docker compose ... --profile postgresql --profile amqp-postgresql up --wait
 #
 # deploy/.env.dist names the variables. Before the first start:
 #   ./bin/build-image.sh                                       the image
-#   ./bin/dev-certificates.sh deploy/certificates operator     the development certificates
+#   ./bin/dev-certificates.sh deploy/certificates operator host:rabbitmq     the development certificates
 # The API listens with mutual TLS: a client needs a certificate of the development certificate authority.
 # Not for production: the database and the broker have no backup and no replication, the certificates come
 # from a development certificate authority, and the API port is published on the loopback interface only.
@@ -71,9 +72,13 @@ x-worker: &worker
   stop_grace_period: 30s
 
 # The relay worker of the RabbitMQ transport. It publishes the events of the outbox table to the broker.
+# It checks the certificate of the broker against the certificate authority. More than one relay worker
+# can run (docker compose up --scale relay-mysql=2).
 x-relay: &relay
   <<: *worker
   command: ["vendor/bin/kernel", "outbox:relay"]
+  volumes:
+    - ${PLATFORM_CERTIFICATES:?Set PLATFORM_CERTIFICATES to the folder that bin/dev-certificates.sh filled}:/run/platform/tls:ro
 
 # The delivery worker, for each transport. It sends the events to the merchant applications, with the
 # certificate of the runtime as client certificate, and removes the rows that nothing needs.
@@ -157,6 +162,8 @@ services:
       RABBITMQ_DEFAULT_PASS: ${PLATFORM_AMQP_PASSWORD:-}
     volumes:
       - rabbitmq-data:/var/lib/rabbitmq
+      - ./rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
+      - ${PLATFORM_CERTIFICATES:?Set PLATFORM_CERTIFICATES to the folder that bin/dev-certificates.sh filled}:/run/rabbitmq/tls:ro
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
       interval: 3s

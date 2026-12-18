@@ -17,9 +17,17 @@ jobs:
       # Composer reads the package repositories on GitHub; the workflow token prevents the anonymous rate limit.
       # The image build gets it as a build secret; it is not stored in the image.
       COMPOSER_AUTH: '{"github-oauth": {"github.com": "${{ github.token }}"}}'
+      # A benchmark result of more than 125 % of the recorded value (tests/Benchmark/recorded) fails.
+      BENCHMARK_COMPARE: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: oxid-nova/quality/.github/actions/tools-image@tools-3
         with:
           php-version: '8.4'
       - run: ./bin/container-test.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: benchmarks
+          path: build/benchmarks
+

@@ -85,7 +85,8 @@ final class LifecycleFlowTest extends TestCase
     /**
      * The guard and the removal are one transaction with a lock (requirements review after sprint 05,
      * finding F-5). Without the lock both requests see the other handler and both pass. A race does not
-     * show in each run, so the test repeats it.
+     * show in each run, so the test repeats it. The handler that stays is one of the two handlers of the
+     * next round: the last handler can be neither disabled nor removed (sprint 09, owner decision 2).
      */
     public function testTwoNodesCannotUninstallTheTwoLastHandlersOfAClosedHookAtTheSameTime(): void
     {
@@ -93,10 +94,10 @@ final class LifecycleFlowTest extends TestCase
         $nodeB = new Runtime('operator', Runtime::NODE_B);
         $operator = $nodeA->bearer('operator');
         $hooks = [['hook' => 'payment.void@1', 'endpoint' => '/hooks/payment/void']];
+        $first = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-0', $hooks);
+        self::assertSame(200, $nodeA->request('POST', $first . '/enable', $operator)->status);
         for ($round = 1; $round <= 10; $round++) {
-            $first = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-a-' . $round, $hooks);
-            $second = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-b-' . $round, $hooks);
-            self::assertSame(200, $nodeA->request('POST', $first . '/enable', $operator)->status);
+            $second = '/v1/plugins/' . self::register($nodeA, $operator, 'acme/void-' . $round, $hooks);
             self::assertSame(200, $nodeB->request('POST', $second . '/enable', $operator)->status);
 
             $responses = Runtime::atTheSameTime($nodeA, $nodeB, 'DELETE', [$first, $second], $operator);
@@ -104,11 +105,9 @@ final class LifecycleFlowTest extends TestCase
             $statuses = [$responses[0]->status, $responses[1]->status];
             sort($statuses);
             self::assertSame([204, 409], $statuses, 'Round ' . $round . ': one handler must stay.');
-            // The handler that stayed is disabled and removed, so that the next round starts without one.
-            $kept = $responses[0]->status === 409 ? $first : $second;
-            self::assertSame(200, $nodeA->request('POST', $kept . '/disable', $operator)->status);
-            self::assertSame(204, $nodeA->request('DELETE', $kept, $operator)->status);
+            $first = $responses[0]->status === 409 ? $first : $second;
         }
+        self::assertSame(409, $nodeA->request('POST', $first . '/disable', $operator)->status);
     }
 
     public function testNameThatIsLongerThanTheRegistryHoldsIsRefusedWithTheField(): void

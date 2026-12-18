@@ -1,0 +1,8 @@
+{
+    "name": "OutboxThroughputBench",
+    "engine": "mysql",
+    "transport": "doctrine",
+    "value": 1.141,
+    "unit": "s",
+    "budget": 60.0
+}

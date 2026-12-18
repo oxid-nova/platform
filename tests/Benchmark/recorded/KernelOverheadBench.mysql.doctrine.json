@@ -1,0 +1,8 @@
+{
+    "name": "KernelOverheadBench",
+    "engine": "mysql",
+    "transport": "doctrine",
+    "value": 2.926,
+    "unit": "ms",
+    "budget": 20.0
+}

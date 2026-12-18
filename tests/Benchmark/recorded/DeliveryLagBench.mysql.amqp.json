@@ -1,0 +1,8 @@
+{
+    "name": "DeliveryLagBench",
+    "engine": "mysql",
+    "transport": "amqp",
+    "value": 0.655,
+    "unit": "s",
+    "budget": 10.0
+}

@@ -2,6 +2,27 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.6.0 — 2026-12-18
+
+The runtime image has kernel 0.6.0 (hardening: client management, audit export, cleanup, idempotent state
+changes, disable guard, request body limit of 1 MiB). See the changelog of `oxid-nova/kernel`.
+
+- **Changed:** the development broker of `deploy/compose.yaml` listens with TLS only (port 5671,
+  `deploy/rabbitmq/rabbitmq.conf`). The transport address is
+  `amqps://nova:<password>@rabbitmq:5671/%2f?cacert=/run/platform/tls/ca.pem`, and the certificates need
+  `host:rabbitmq` (`./bin/dev-certificates.sh deploy/certificates operator host:rabbitmq`). The relay worker
+  gets the certificate folder.
+- **Changed:** `bin/dev-certificates.sh` makes the key of a client certificate readable for the owner only
+  (before: for each user). The key of the runtime and the key of a host certificate stay readable for the
+  container user.
+- `bin/build-image.sh <release tag>` builds the image of a release.
+- `bin/container-test.sh` proves the rolling update and the rollback with the release before
+  (`PREVIOUS_RELEASE`), runs two relay workers and two delivery workers with RabbitMQ, and checks the request
+  body limit, one effect for two equal requests, the disable guard, the audit export and the client commands.
+- Each benchmark writes its result into `build/benchmarks`. With `BENCHMARK_COMPARE=1` (CI) a result of more
+  than 125 % of the recorded value in `tests/Benchmark/recorded` fails; a result above the budget fails always.
+- README: the upgrade and rollback procedure.
+
 ## 0.5.1 — 2026-12-18
 
 No change of the runtime image. The container tests prove the platform together with a tier-3 application.

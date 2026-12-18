@@ -1,0 +1,8 @@
+{
+    "name": "OutboxThroughputBench",
+    "engine": "mysql",
+    "transport": "amqp",
+    "value": 1.124,
+    "unit": "s",
+    "budget": 60.0
+}
