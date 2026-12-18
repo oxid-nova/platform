@@ -294,7 +294,7 @@ merchant_application_refuses_a_client_without_a_certificate() {
 # What the merchant application wrote for the reader of the proof: its start and each failure.
 merchant_application_has_no_failure() {
     docker logs "$MERCHANT" >"$LOG" 2>&1
-    ! grep -E "merchant-server (error|critical)" "$LOG"
+    ! grep -E "merchant-server (error|critical)|PHP (Fatal|Warning)|Uncaught" "$LOG"
 }
 
 clients_are_created() {
