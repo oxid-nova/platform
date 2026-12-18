@@ -1,0 +1,8 @@
+{
+    "name": "AuthOverheadBench",
+    "engine": "mysql",
+    "transport": "doctrine",
+    "value": 3.007,
+    "unit": "ms",
+    "budget": 7.342
+}

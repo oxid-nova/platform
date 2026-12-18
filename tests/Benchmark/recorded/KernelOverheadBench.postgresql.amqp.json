@@ -1,0 +1,8 @@
+{
+    "name": "KernelOverheadBench",
+    "engine": "postgresql",
+    "transport": "amqp",
+    "value": 3.417,
+    "unit": "ms",
+    "budget": 20.0
+}

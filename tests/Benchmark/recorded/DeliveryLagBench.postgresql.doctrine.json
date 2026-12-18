@@ -1,0 +1,8 @@
+{
+    "name": "DeliveryLagBench",
+    "engine": "postgresql",
+    "transport": "doctrine",
+    "value": 0.243,
+    "unit": "s",
+    "budget": 10.0
+}

@@ -23,11 +23,11 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/kernel": "dev-sprint-09-hardening as 0.6.0"
+        "oxid-nova/kernel": "^0.6"
     },
     "require-dev": {
-        "oxid-nova/platform-contracts": "dev-sprint-09-hardening as 1.5.0",
-        "oxid-nova/quality": "dev-sprint-09-gate-scope as 1.6.0"
+        "oxid-nova/platform-contracts": "^1.5",
+        "oxid-nova/quality": "^1.6"
     },
     "autoload": {
         "psr-4": {

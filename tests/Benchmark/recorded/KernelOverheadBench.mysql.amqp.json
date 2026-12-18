@@ -1,0 +1,8 @@
+{
+    "name": "KernelOverheadBench",
+    "engine": "mysql",
+    "transport": "amqp",
+    "value": 3.733,
+    "unit": "ms",
+    "budget": 20.0
+}
