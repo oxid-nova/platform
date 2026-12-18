@@ -7,10 +7,18 @@ The platform runtime image: the thin composer.json that names the kernel and the
 ```sh
 ./bin/build-image.sh                  # builds oxid-nova/platform:<kernel>-d<domain>; prints the image name
 ./bin/container-test.sh               # builds the image and tests the container on MySQL and on PostgreSQL,
-                                      # with a merchant application that gets the events;
+                                      # together with the example merchant application;
                                       # must end with "Status: CONTAINER OK"
 ./bin/container-test.sh postgresql    # one engine: mysql or postgresql
+MERCHANT_SERVER_CONTEXT=../merchant-server ./bin/container-test.sh    # with a local merchant application
 ```
+
+The container test builds a second image: the example merchant application `oxid-nova/merchant-server`
+(tier 3; the release that `MERCHANT_SERVER_REF` in the script names). It runs in its own container with its
+own PostgreSQL database and uses the merchant SDK only. The test registers its module with
+`vendor/bin/merchant-sdk platform:register`, gives it an API client and its signing key, and then proves
+through the log of the application that the events arrive signed and in order, and that the module can
+call the public API.
 
 The image tag names the kernel version and the version of the domain packages in `composer.lock`. An upgrade
 is a new image tag. `bin/build-image.sh` builds the base image `kernel-base` from the `docker` folder of the
@@ -79,7 +87,8 @@ HMAC-SHA256 of the body with the signing key. The platform presents the certific
 certificate, and accepts a server certificate that `PLATFORM_TLS_CLIENT_CA` signed. The certificate of the
 runtime must therefore permit the use as a client certificate (extended key usage `clientAuth`), and
 `base_url` must start with `https://`. `./bin/dev-certificates.sh <folder> host:<name>` makes a development
-server certificate for a merchant application with that host name. The README of the kernel has the rules
+server certificate for a merchant application with that host name. A merchant application in PHP uses
+`oxid-nova/merchant-sdk` for the check of the signature. The README of the kernel has the rules
 for retries, dead events (`events:dead`, `events:retry`) and the plugin states.
 
 The container runs as user 10001 with a read-only root file system. It applies the migrations before the web
