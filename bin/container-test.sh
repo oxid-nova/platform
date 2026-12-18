@@ -37,7 +37,7 @@ IMAGE="$(./bin/build-image.sh)"
 
 # The example merchant application. COMPOSER_AUTH, when it is set, is a build secret; it is not stored in
 # the image.
-MERCHANT_SERVER_REF=sprint-08-app
+MERCHANT_SERVER_REF=0.1.0
 MERCHANT_IMAGE=oxid-nova/merchant-server:container-test
 if [ -n "${COMPOSER_AUTH:-}" ]; then
     set -- --secret id=composer_auth,env=COMPOSER_AUTH
