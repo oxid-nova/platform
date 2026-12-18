@@ -16,10 +16,11 @@ SELECT md5(id), encode(sha256(('bench-token-' || id)::bytea), 'hex'), id, scopes
        (now() AT TIME ZONE 'utc') + interval '1 hour', now() AT TIME ZONE 'utc'
 FROM kernel_clients WHERE id LIKE 'bench-%' AND id <> 'bench-module';
 
--- The events of one hour, one hour old. With the database transport no worker took them; the relay worker
--- of the RabbitMQ transport sent each one.
-INSERT INTO kernel_messages (body, headers, queue_name, created_at, available_at)
+-- The events of one hour, one hour old. The workers processed each one: the delivery worker those of the
+-- database transport, the relay worker those of the RabbitMQ transport. The rows stay for 24 hours.
+INSERT INTO kernel_messages (body, headers, queue_name, created_at, available_at, delivered_at)
 SELECT '{}', '{}', 'events', (now() AT TIME ZONE 'utc') - interval '2 hours' + i * interval '36 milliseconds',
+       (now() AT TIME ZONE 'utc') - interval '2 hours' + i * interval '36 milliseconds',
        (now() AT TIME ZONE 'utc') - interval '2 hours' + i * interval '36 milliseconds'
 FROM generate_series(1, 100000) AS i;
 

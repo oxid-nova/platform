@@ -37,22 +37,17 @@ final class EventFlowTest extends TestCase
     }
 
     /**
-     * With RabbitMQ the relay worker takes the event out of the database: the lag goes back to 0. With the
-     * database transport no worker consumes the events yet (owner decision 2026-12-17): the event waits,
-     * the lag grows, and the runtime stays healthy.
+     * The workers take the event out of the bus on each transport: the queue lag goes back to 0. With the
+     * database transport the delivery worker reads the Messenger table; with RabbitMQ the relay worker
+     * publishes the outbox table.
      */
-    public function testEventWaitsForTheBusAsTheTransportDefines(): void
+    public function testEventLeavesTheBusOnEachTransport(): void
     {
         $runtime = new Runtime('operator');
+
         self::changeAState($runtime, 'acme/event-lag');
 
-        if (Runtime::transport() === 'amqp') {
-            self::assertTrue(self::lagBecomesZero($runtime, 10.0), 'The relay worker did not send the events.');
-
-            return;
-        }
-        sleep(2);
-        self::assertGreaterThanOrEqual(1, $runtime->queue()['lag_seconds']);
+        self::assertTrue(self::lagBecomesZero($runtime, 10.0), 'The workers did not take the events.');
         self::assertSame('healthy', $runtime->request('GET', '/v1/health')->json()['status'] ?? null);
     }
 

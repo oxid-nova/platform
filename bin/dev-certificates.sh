@@ -6,6 +6,10 @@
 #
 # The folder must not hold a CA. It gets: ca.pem, ca.key, server.pem, server.key, and <client>.pem and
 # <client>.key for each client name. The certificates are valid for 30 days.
+# A name of the form host:<name> makes the server certificate of a merchant application with that host
+# name (<name>.pem, <name>.key), for the delivery of events.
+# The certificate of the runtime is also a client certificate: the platform presents it to a merchant
+# application when it delivers an event.
 # The folder holds private keys: it must be ignored by git (deploy/certificates is). The key files are
 # readable for each user, because the container user differs from the user of the host.
 set -eu
@@ -42,9 +46,16 @@ docker run --rm --user "$(id -u):$(id -g)" --volume "$FOLDER:/tls" --workdir /tl
         key ca.key
         openssl req -x509 -new -key ca.key -subj "/CN=oxid-nova development CA" -days 30 -out ca.pem
         names="DNS:localhost,IP:127.0.0.1,DNS:runtime-mysql,DNS:runtime-postgresql"
-        sign server "/CN=platform-runtime" "$(printf "subjectAltName=%s\nextendedKeyUsage=serverAuth" "$names")"
+        usage="extendedKeyUsage=serverAuth,clientAuth"
+        sign server "/CN=platform-runtime" "$(printf "subjectAltName=%s\n%s" "$names" "$usage")"
         for client in "$@"; do
-            sign "$client" "/CN=$client" "extendedKeyUsage=clientAuth"
+            case "$client" in
+                host:*)
+                    host="${client#host:}"
+                    sign "$host" "/CN=$host" "$(printf "subjectAltName=DNS:%s\nextendedKeyUsage=serverAuth" "$host")"
+                    ;;
+                *) sign "$client" "/CN=$client" "extendedKeyUsage=clientAuth" ;;
+            esac
         done
         rm -f request.csr extensions.cnf ca.srl
         chmod 644 ./*.pem ./*.key

@@ -2,6 +2,28 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.5.0 — 2026-12-18
+
+- Kernel 0.5.0: delivery of the events to the merchant applications, as a signed HTTPS POST with the
+  certificate of the runtime as client certificate, on each transport.
+- **New required variable `PLATFORM_SECRET_KEY`** in `deploy/.env` (64 hexadecimal characters in lower case,
+  `openssl rand -hex 32`). The runtime does not start without it.
+- `deploy/compose.yaml`: the new services `deliver-mysql` and `deliver-postgresql` (the runtime image with the
+  start command `vendor/bin/kernel events:deliver`) start with the profile of their engine. **An installation
+  must run the delivery worker**, also with the database transport.
+- `bin/dev-certificates.sh`: the certificate of the runtime is also a client certificate (extended key usage
+  `clientAuth`). **A runtime certificate without that usage cannot deliver events** to a merchant application
+  that checks it. A name of the form `host:<name>` makes a server certificate for a merchant application.
+- `bin/container-test.sh` starts a merchant application for the tests, which accepts a connection only with a
+  certificate of the certificate authority. New checks: no secret key, the signing key is shown one time, the
+  events left the transport, the delivery worker stops without an error. New PHPUnit suite `Delivery`.
+- Container tests: a plugin gets its events signed and in order; a disabled plugin gets its kept events after
+  the enable; a registration with events and no path, with an unknown event, or with `http://` answers 422;
+  `delivery` in `GET /v1/health`; the queue lag goes back to 0 on each transport.
+- Benchmark `DeliveryLagBench`: 300 events in one minute to 10 subscribed plugins; 95 of 100 requests have a
+  delivery lag of not more than 10 seconds (start value of trigger T-1, provisional). `OutboxThroughputBench`
+  now judges the queue lag on both transports.
+
 ## 0.4.0 — 2026-12-17
 
 - Kernel 0.4.0: event bus with outbox, the first event `plugin.state_changed@1`, queue metrics in

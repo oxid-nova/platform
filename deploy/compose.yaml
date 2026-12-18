@@ -1,5 +1,5 @@
-# Development deployment of the platform runtime: one runtime container and one database, and for the
-# RabbitMQ transport also the broker and the relay worker.
+# Development deployment of the platform runtime: one runtime container, the delivery worker and one
+# database, and for the RabbitMQ transport also the broker and the relay worker.
 # Select the database engine with a profile:
 #
 #   docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql up --wait
@@ -47,18 +47,18 @@ x-tls: &tls
   PLATFORM_TLS_KEY: /run/platform/tls/server.key
   PLATFORM_TLS_CLIENT_CA: /run/platform/tls/ca.pem
 
-# The installation: its identifier (the "source" of each event), the transport of the event bus and the
-# lifetime of an access token. The two defaults are the defaults of the kernel.
+# The installation: its identifier (the "source" of each event), the secret key for the secrets in the
+# database, the transport of the event bus and the lifetime of an access token. The two defaults are the
+# defaults of the kernel. Each container of an installation has the same values.
 x-installation: &installation
   PLATFORM_INSTANCE_ID: ${PLATFORM_INSTANCE_ID:?Set PLATFORM_INSTANCE_ID}
+  PLATFORM_SECRET_KEY: ${PLATFORM_SECRET_KEY:?Set PLATFORM_SECRET_KEY to 64 hexadecimal characters, see deploy/.env.dist}
   MESSENGER_TRANSPORT_DSN: ${MESSENGER_TRANSPORT_DSN:-doctrine://default}
   PLATFORM_TOKEN_LIFETIME: ${PLATFORM_TOKEN_LIFETIME:-3600}
 
-# The relay worker of the RabbitMQ transport: the same image with a different start command (architecture
-# document, section 8.3.4 rule 1). It publishes the events of the outbox table to the broker.
-x-relay: &relay
+# A worker: the same image with a different start command (architecture document, section 8.3.4 rule 1).
+x-worker: &worker
   image: ${PLATFORM_IMAGE:?Set PLATFORM_IMAGE to the image name that bin/build-image.sh prints}
-  command: ["vendor/bin/kernel", "outbox:relay"]
   read_only: true
   tmpfs:
     - /tmp
@@ -69,6 +69,19 @@ x-relay: &relay
     disable: true
   # The worker ends the current batch before it stops.
   stop_grace_period: 30s
+
+# The relay worker of the RabbitMQ transport. It publishes the events of the outbox table to the broker.
+x-relay: &relay
+  <<: *worker
+  command: ["vendor/bin/kernel", "outbox:relay"]
+
+# The delivery worker, for each transport. It sends the events to the merchant applications, with the
+# certificate of the runtime as client certificate, and removes the rows that nothing needs.
+x-deliver: &deliver
+  <<: *worker
+  command: ["vendor/bin/kernel", "events:deliver"]
+  volumes:
+    - ${PLATFORM_CERTIFICATES:?Set PLATFORM_CERTIFICATES to the folder that bin/dev-certificates.sh filled}:/run/platform/tls:ro
 
 services:
   runtime-mysql:
@@ -81,7 +94,17 @@ services:
       mysql:
         condition: service_healthy
 
-  # The runtime is healthy after the migrations, so the worker starts with a complete schema.
+  # The runtime is healthy after the migrations, so a worker starts with a complete schema.
+  deliver-mysql:
+    <<: *deliver
+    profiles: [mysql]
+    environment:
+      <<: [*tls, *installation]
+      DATABASE_URL: mysql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@mysql:3306/nova
+    depends_on:
+      runtime-mysql:
+        condition: service_healthy
+
   relay-mysql:
     <<: *relay
     profiles: [amqp-mysql]
@@ -102,6 +125,16 @@ services:
       DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
     depends_on:
       postgresql:
+        condition: service_healthy
+
+  deliver-postgresql:
+    <<: *deliver
+    profiles: [postgresql]
+    environment:
+      <<: [*tls, *installation]
+      DATABASE_URL: postgresql://nova:${PLATFORM_DB_PASSWORD:?Set PLATFORM_DB_PASSWORD}@postgresql:5432/nova
+    depends_on:
+      runtime-postgresql:
         condition: service_healthy
 
   relay-postgresql:

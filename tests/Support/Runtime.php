@@ -9,9 +9,10 @@ use RuntimeException;
 
 /**
  * HTTP client for the running platform runtime container. "bin/container-test.sh" starts the container,
- * makes the development certificates, and gives four environment variables: PLATFORM_URL (the API listener),
+ * makes the development certificates, and gives five environment variables: PLATFORM_URL (the API listener),
  * PLATFORM_URL_NODE_B (the API listener of a second node on the same database), PLATFORM_CERTIFICATES
- * (the folder of the certificates) and PLATFORM_TRANSPORT (the transport of the event bus).
+ * (the folder of the certificates), PLATFORM_TRANSPORT (the transport of the event bus) and
+ * PLATFORM_RECEIVER_LOG (the folder with the log of the merchant application of the tests).
  */
 final class Runtime
 {
@@ -145,14 +146,52 @@ final class Runtime
     }
 
     /**
-     * @return non-empty-string a file of the certificate folder
+     * @return non-empty-string the folder with the log of the merchant application of the tests
      */
+    public static function receiverLog(): string
+    {
+        return self::setting('PLATFORM_RECEIVER_LOG');
+    }
+
     /**
      * @return string the transport of the event bus that "bin/container-test.sh" selected: "doctrine" or "amqp"
      */
     public static function transport(): string
     {
         return self::setting('PLATFORM_TRANSPORT');
+    }
+
+    /**
+     * @return array{lag_seconds: int, dead_events: int} the delivery metrics of the health endpoint
+     */
+    public function delivery(): array
+    {
+        $delivery = $this->request('GET', '/v1/health')->json()['delivery'] ?? null;
+        $delivery = is_array($delivery) ? $delivery : [];
+        [$lag, $dead] = [$delivery['lag_seconds'] ?? null, $delivery['dead_events'] ?? null];
+        if (!is_int($lag) || !is_int($dead)) {
+            throw new RuntimeException('The health response has no delivery metrics.');
+        }
+
+        return ['lag_seconds' => $lag, 'dead_events' => $dead];
+    }
+
+    /**
+     * Registers a plugin of the merchant application of the tests, which subscribes to the state changes
+     * of plugins.
+     *
+     * @param array<string, string> $operator the header with the token
+     * @param string $path the path of the receiver for the events
+     */
+    public function registerSubscriber(array $operator, string $name, string $path): RuntimeResponse
+    {
+        return $this->request('POST', '/v1/plugins', $operator, [
+            'name' => $name,
+            'version' => '1.0.0',
+            'base_url' => Receiver::BASE_URL,
+            'events_endpoint' => $path,
+            'manifest' => ['api' => 'v1', 'events' => ['plugin.state_changed@1']],
+        ]);
     }
 
     /**

@@ -1,0 +1,19 @@
+# A merchant application for the container tests, served by the web server of the platform image.
+# It accepts a connection only with a certificate of the development certificate authority: the platform
+# must present its certificate (architecture document, section 16.2).
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+}
+
+https://:8443 {
+	tls /tls/receiver.pem /tls/receiver.key {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /tls/ca.pem
+		}
+	}
+	root /receiver/public
+	php_server
+}

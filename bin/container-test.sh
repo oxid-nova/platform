@@ -7,9 +7,10 @@
 #   ./bin/container-test.sh mysql amqp       one engine and one transport: doctrine or amqp
 #
 # It ends with "Status: CONTAINER OK" or with "Status: CONTAINER FAILED (...)".
-# The PHPUnit suites "Container" and "Benchmark" test the public API of the container, with certificates of
-# a development certificate authority that lives for this run. This script tests what HTTP cannot show: the
-# user, the read-only file system, the start order, the listeners, the worker restarts, the stop.
+# The PHPUnit suites "Container", "Delivery" and "Benchmark" test the public API of the container, with
+# certificates of a development certificate authority that lives for this run. A merchant application for
+# the tests ("tests/Support/receiver") gets the events. This script tests what HTTP cannot show: the user,
+# the read-only file system, the start order, the listeners, the worker restarts, the signing key, the stop.
 set -eu
 
 cd "$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
@@ -32,10 +33,12 @@ FAILED=""
 
 # "stranger" is signed by the certificate authority, but no client owns it. "intruder" comes from a
 # different certificate authority.
-./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger module bench-module >/dev/null
+# "receiver" is the server certificate of the merchant application of the tests.
+./bin/dev-certificates.sh "$WORK/certificates" operator reader stranger module bench-module host:receiver \
+    >/dev/null
 ./bin/dev-certificates.sh "$WORK/certificates/other-ca" intruder >/dev/null
 
-# The compose file reads these. The passwords and the certificates live only for this run.
+# The compose file reads these. The passwords, the secret key and the certificates live only for this run.
 export PLATFORM_IMAGE="$IMAGE"
 export PLATFORM_INSTANCE_ID=container-test
 export PLATFORM_PORT=18443
@@ -46,6 +49,9 @@ PLATFORM_DB_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 export PLATFORM_DB_PASSWORD
 PLATFORM_AMQP_PASSWORD="$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')"
 export PLATFORM_AMQP_PASSWORD
+PLATFORM_SECRET_KEY="$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+export PLATFORM_SECRET_KEY
+RECEIVER=nova-container-test-receiver
 
 # select_transport <doctrine|amqp>: the transport DSN of the runtime and the compose profile of the broker.
 select_transport() {
@@ -68,7 +74,7 @@ runtime() {
 }
 
 cleanup() {
-    docker rm --force nova-container-test-without-mtls "$NODE_B" >/dev/null 2>&1 || true
+    docker rm --force nova-container-test-without-mtls "$NODE_B" "$RECEIVER" >/dev/null 2>&1 || true
     for ENGINE in $ENGINES; do
         select_transport amqp
         compose down --volumes --remove-orphans >/dev/null 2>&1 || true
@@ -83,8 +89,8 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        grep -E "^ *(KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|workers|events|seeded [a-z]+):" \
-            "$LOG.out" || true
+        benches="KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|DeliveryLagBench"
+        grep -E "^ *($benches|workers|events|seeded [a-z]+):" "$LOG.out" || true
         return 0
     fi
     echo "[FAIL] $name"
@@ -96,7 +102,7 @@ check() {
 # The failures that the runtime containers wrote to their logs, for the reader of a failed check.
 failures_of_the_runtime() {
     if [ -n "${ENGINE:-}" ]; then
-        { compose logs --no-color 2>/dev/null; docker logs "$NODE_B" 2>&1; } \
+        { compose logs --no-color 2>/dev/null; docker logs "$NODE_B" 2>&1; docker logs "$RECEIVER" 2>&1; } \
             | grep -iE "exception|critical|\.ERROR" | tail -n 8 | cut -c1-600 | sed 's/^/       log: /' || true
     fi
 }
@@ -106,8 +112,8 @@ phpunit_suite() {
     docker run --rm --network host --user "$(id -u):$(id -g)" \
         --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" \
         --env "PLATFORM_URL_NODE_B=https://localhost:${PORT_NODE_B}" --env PLATFORM_CERTIFICATES=/certificates \
-        --env "PLATFORM_TRANSPORT=${TRANSPORT}" \
-        --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
+        --env "PLATFORM_TRANSPORT=${TRANSPORT}" --env PLATFORM_RECEIVER_LOG=/receiver-log \
+        --volume "$PLATFORM_CERTIFICATES:/certificates:ro" --volume "$RECEIVER_LOG:/receiver-log:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
         oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --testsuite "$1"
 }
@@ -126,11 +132,58 @@ start_fails() {
     grep -q "$expected" "$LOG" && ! grep -q "worker started" "$LOG"
 }
 
-# A start with the development override and an instance ID: what is left to fail is the named option.
+# A start with the development override, an instance ID and a secret key: what is left to fail is the
+# named option.
 development_start_fails() {
     expected="$1"
     shift
-    start_fails "$expected" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env PLATFORM_INSTANCE_ID=container-test "$@"
+    start_fails "$expected" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env PLATFORM_INSTANCE_ID=container-test \
+        --env PLATFORM_SECRET_KEY "$@"
+}
+
+# The merchant application of the tests: the web server of the platform image with the files of
+# "tests/Support/receiver", as the host "receiver" in the network of the runtime. It writes its log into a
+# folder of this run, which the test suites read.
+receiver_starts() {
+    RECEIVER_LOG="$WORK/receiver-$ENGINE-$TRANSPORT"
+    mkdir -p "$RECEIVER_LOG" && chmod 777 "$RECEIVER_LOG"
+    docker run --detach --name "$RECEIVER" --network nova-container-test_default --network-alias receiver \
+        --read-only --tmpfs /tmp --security-opt no-new-privileges:true --entrypoint frankenphp \
+        --volume "$PLATFORM_CERTIFICATES:/tls:ro" --volume "$PWD/tests/Support/receiver:/receiver:ro" \
+        --volume "$RECEIVER_LOG:/log" "$IMAGE" run --config /receiver/Caddyfile --adapter caddyfile >/dev/null
+    attempts=0
+    until test "$(receiver_status server)" = "404"; do
+        attempts=$((attempts + 1))
+        test "$attempts" -lt 30 || return 1
+        sleep 1
+    done
+}
+
+# receiver_status <certificate name or "none">: the status of a request from the runtime container to the
+# merchant application, with that client certificate; 000 when the connection fails.
+receiver_status() {
+    runtime php -r '
+        $tls = ["cafile" => "/run/platform/tls/ca.pem"];
+        if ($argv[1] !== "none") {
+            $tls += ["local_cert" => "/run/platform/tls/$argv[1].pem", "local_pk" => "/run/platform/tls/$argv[1].key"];
+        }
+        $context = stream_context_create(["ssl" => $tls, "http" => ["ignore_errors" => true, "timeout" => 3]]);
+        @file_get_contents("https://receiver:8443/", false, $context);
+        echo explode(" ", $http_response_header[0] ?? "- 000")[1];
+    ' "$1"
+}
+
+# The proof that the receiver is a real test of mutual TLS: without a certificate there is no connection.
+receiver_refuses_a_client_without_a_certificate() {
+    test "$(receiver_status none)" = "000" && test "$(receiver_status server)" = "404"
+}
+
+# The operator reads the signing key of the plugin that the container suite registered, and gives it to the
+# merchant application. The key is a secret: it goes into the file and not into the output of this script.
+signing_key_is_shown_one_time() {
+    runtime vendor/bin/kernel plugin:signing-key acme/receiver | grep -E '^[0-9a-f]{64}$' >"$RECEIVER_LOG/key" \
+        && test "$(wc -l <"$RECEIVER_LOG/key")" = "1" \
+        && ! runtime vendor/bin/kernel plugin:signing-key acme/unknown >/dev/null 2>&1
 }
 
 clients_are_created() {
@@ -204,32 +257,35 @@ sql() {
 
 bench_data_is_seeded() { sql <"tests/Benchmark/seed.$ENGINE.sql"; }
 
-# The container suite changed the state of plugins. Each change is an event in the place of the transport:
-# the Messenger table, or the outbox table (each row sent) and then the queue of the broker.
-events_are_in_the_transport() {
-    if [ "$TRANSPORT" = "doctrine" ]; then
-        waiting="$(echo "SELECT COUNT(*) FROM kernel_messages WHERE body LIKE '%plugin.state_changed%';" | sql)"
-        echo "events: $waiting in the Messenger table, 0 in the outbox table"
-        test "$waiting" -gt 0 && test "$(echo "SELECT COUNT(*) FROM kernel_outbox;" | sql)" = "0"
-        return
-    fi
-    # The relay worker can still be at work on the last events: the unsent rows are counted first, and
-    # for not more than 10 seconds (the queue lag of trigger T-1).
+# The suites changed the state of plugins. Each change is an event, and the workers took each one out of
+# the place of its transport: the Messenger table (each row processed), or the outbox table (each row
+# sent) and then the queue of the broker (empty). The workers can still be at work on the last events: the
+# script waits for not more than 10 seconds (the queue lag of trigger T-1).
+events_left_the_transport() {
+    table="kernel_messages WHERE delivered_at IS"
+    if [ "$TRANSPORT" = "amqp" ]; then table="kernel_outbox WHERE sent_at IS"; fi
     for attempt in 1 2 3 4 5 6 7 8 9 10; do
-        unsent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NULL;" | sql)"
-        if [ "$unsent" = "0" ]; then break; fi
+        waiting="$(echo "SELECT COUNT(*) FROM $table NULL;" | sql)"
+        queued=0
+        if [ "$TRANSPORT" = "amqp" ]; then
+            queued="$(compose exec -T rabbitmq rabbitmqctl --quiet --no-table-headers list_queues messages \
+                | tr -d '[:space:]')"
+        fi
+        if [ "$waiting" = "0" ] && [ "$queued" = "0" ]; then break; fi
         sleep 1
     done
-    sent="$(echo "SELECT COUNT(*) FROM kernel_outbox WHERE sent_at IS NOT NULL;" | sql)"
-    queued="$(compose exec -T rabbitmq rabbitmqctl --quiet --no-table-headers list_queues messages | tr -d '[:space:]')"
-    echo "events: $sent sent and $unsent unsent in the outbox table, $queued in the queue of the broker"
-    test "$sent" -gt 0 && test "$unsent" = "0" && test "$queued" = "$sent" \
-        && test "$(echo "SELECT COUNT(*) FROM kernel_messages;" | sql)" = "0"
+    processed="$(echo "SELECT COUNT(*) FROM $table NOT NULL;" | sql)"
+    other="kernel_outbox"
+    if [ "$TRANSPORT" = "amqp" ]; then other="kernel_messages"; fi
+    echo "events: $processed processed and $waiting waiting in the table of the transport, $queued in the broker"
+    test "$processed" -gt 0 && test "$waiting" = "0" && test "$queued" = "0" \
+        && test "$(echo "SELECT COUNT(*) FROM $other;" | sql)" = "0"
 }
 
-relay_stops_without_an_error() {
-    container="$(compose ps --quiet "relay-$ENGINE")"
-    compose stop "relay-$ENGINE" && test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0"
+# worker_stops_without_an_error <relay|deliver>
+worker_stops_without_an_error() {
+    container="$(compose ps --quiet "$1-$ENGINE")"
+    compose stop "$1-$ENGINE" && test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0"
 }
 
 migrations_end_before_the_first_worker_starts() {
@@ -240,14 +296,14 @@ migrations_end_before_the_first_worker_starts() {
 }
 
 # The container runs with the default worker settings: two workers for each CPU core, a restart after each
-# 500 requests. This run sends about 6,500 requests, so not more than fourteen workers restart.
+# 500 requests. This run sends about 7,500 requests, so not more than sixteen workers restart.
 # A boot for each request would give thousands.
 kernel_boots_one_time_for_each_worker_start() {
     workers="$(($(runtime nproc) * 2))"
     compose logs --no-color --no-log-prefix "runtime-$ENGINE" >"$LOG" 2>&1
     boots="$(grep -c "worker started" "$LOG")"
     echo "workers: $workers, kernel boots: $boots"
-    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 14))"
+    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 16))"
 }
 
 stops_without_an_error() {
@@ -261,6 +317,9 @@ check "process user is not root" runs_as_platform_user
 check "no mutual TLS and no override: the start stops" start_fails "needs mutual TLS" --env "DATABASE_URL=$NO_DATABASE"
 check "no instance ID: the start stops before the migrations" \
     start_fails "PLATFORM_INSTANCE_ID" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 --env "DATABASE_URL=$NO_DATABASE"
+check "no secret key: the start stops before the migrations" \
+    start_fails "PLATFORM_SECRET_KEY" --env PLATFORM_DEV_API_WITHOUT_MTLS=1 \
+    --env PLATFORM_INSTANCE_ID=container-test --env "DATABASE_URL=$NO_DATABASE"
 check "unsupported transport: the start stops before the migrations" \
     development_start_fails "UnsupportedTransport" --env "DATABASE_URL=$NO_DATABASE" \
     --env MESSENGER_TRANSPORT_DSN=redis://cache:6379
@@ -281,18 +340,24 @@ for ENGINE in $ENGINES; do
         check "$RUN: root file system is read-only" root_file_system_is_read_only
         check "$RUN: health listener serves health only" health_listener_serves_health_only
         check "$RUN: health listener is closed for the network" health_listener_is_closed_for_the_network
+        check "$RUN: merchant application of the tests becomes ready" receiver_starts
+        check "$RUN: merchant application refuses a client without a certificate" \
+            receiver_refuses_a_client_without_a_certificate
         check "$RUN: container suite" phpunit_suite Container
-        check "$RUN: events of the state changes are in the transport" events_are_in_the_transport
+        check "$RUN: operator reads the signing key one time" signing_key_is_shown_one_time
+        check "$RUN: delivery suite" phpunit_suite Delivery
+        check "$RUN: events of the state changes left the transport" events_left_the_transport
         check "$RUN: 10,000 clients, 1,000 plugins and 100,000 events for the benchmark" bench_data_is_seeded
         check "$RUN: benchmark" phpunit_suite Benchmark
         check "$RUN: migrations end before the first worker starts" migrations_end_before_the_first_worker_starts
         check "$RUN: kernel boots one time for each worker start" kernel_boots_one_time_for_each_worker_start
         check "$RUN: development override keeps authentication" override_starts_without_mtls_and_keeps_authentication
         if [ "$TRANSPORT" = "amqp" ]; then
-            check "$RUN: relay worker stops without an error" relay_stops_without_an_error
+            check "$RUN: relay worker stops without an error" worker_stops_without_an_error relay
         fi
+        check "$RUN: delivery worker stops without an error" worker_stops_without_an_error deliver
         check "$RUN: graceful stop" stops_without_an_error
-        docker rm --force "$NODE_B" >/dev/null 2>&1 || true
+        docker rm --force "$NODE_B" "$RECEIVER" >/dev/null 2>&1 || true
         compose down --volumes --remove-orphans >/dev/null 2>&1
     done
 done

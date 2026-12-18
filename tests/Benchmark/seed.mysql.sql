@@ -17,11 +17,12 @@ INSERT INTO kernel_tokens (id, token_hash, client_id, scopes, expires_at, create
 SELECT MD5(id), SHA2(CONCAT('bench-token-', id), 256), id, scopes, UTC_TIMESTAMP() + INTERVAL 1 HOUR, UTC_TIMESTAMP()
 FROM kernel_clients WHERE id LIKE 'bench-%' AND id <> 'bench-module';
 
--- The events of one hour, one hour old. With the database transport no worker took them; the relay worker
--- of the RabbitMQ transport sent each one.
-INSERT INTO kernel_messages (body, headers, queue_name, created_at, available_at)
+-- The events of one hour, one hour old. The workers processed each one: the delivery worker those of the
+-- database transport, the relay worker those of the RabbitMQ transport. The rows stay for 24 hours.
+INSERT INTO kernel_messages (body, headers, queue_name, created_at, available_at, delivered_at)
 WITH RECURSIVE numbers (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM numbers WHERE i < 100000)
 SELECT '{}', '{}', 'events', UTC_TIMESTAMP() - INTERVAL 2 HOUR + INTERVAL (i * 36000) MICROSECOND,
+       UTC_TIMESTAMP() - INTERVAL 2 HOUR + INTERVAL (i * 36000) MICROSECOND,
        UTC_TIMESTAMP() - INTERVAL 2 HOUR + INTERVAL (i * 36000) MICROSECOND FROM numbers;
 
 INSERT INTO kernel_outbox (body, created_at, sent_at)
