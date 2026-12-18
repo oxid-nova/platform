@@ -558,12 +558,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "8f236a696abc57351baf6402cb9192016d2efa31"
+                "reference": "022ce68a958ad3c0ffa388c04fbddac13c5f9370"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/8f236a696abc57351baf6402cb9192016d2efa31",
-                "reference": "8f236a696abc57351baf6402cb9192016d2efa31",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/022ce68a958ad3c0ffa388c04fbddac13c5f9370",
+                "reference": "022ce68a958ad3c0ffa388c04fbddac13c5f9370",
                 "shasum": ""
             },
             "require": {
@@ -633,7 +633,7 @@
                 "source": "https://github.com/oxid-nova/kernel/tree/sprint-09-hardening",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-18T17:09:15+00:00"
+            "time": "2026-12-18T17:52:00+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
