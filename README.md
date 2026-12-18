@@ -6,7 +6,8 @@ The platform runtime image: the thin composer.json that names the kernel and the
 
 ```sh
 ./bin/build-image.sh                  # builds oxid-nova/platform:<kernel>-d<domain>; prints the image name
-./bin/container-test.sh               # builds the image and tests the container on MySQL and on PostgreSQL;
+./bin/container-test.sh               # builds the image and tests the container on MySQL and on PostgreSQL,
+                                      # with a merchant application that gets the events;
                                       # must end with "Status: CONTAINER OK"
 ./bin/container-test.sh postgresql    # one engine: mysql or postgresql
 ```
@@ -58,7 +59,28 @@ docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql
 curl $TLS https://localhost:8443/v1/health    # "queue": transport, lag_seconds, rate_per_minute
 ```
 
-No worker consumes the events yet; with the database transport they wait in the table `kernel_messages`.
+**Delivery of the events.** The delivery worker (the same image with the start command
+`vendor/bin/kernel events:deliver`, service `deliver-mysql` or `deliver-postgresql`) sends each event to each
+enabled plugin that subscribes to it: a signed HTTPS POST to `base_url` + `events_endpoint` of the plugin. It
+runs with each transport. A plugin names the path at its registration, and its events in the manifest:
+
+```sh
+curl $TLS -H "Authorization: Bearer <access_token>" -H "Content-Type: application/json" \
+    -d '{"name": "acme/erp", "version": "1.0.0", "base_url": "https://merchant.internal:8443",
+         "events_endpoint": "/events", "manifest": {"api": "v1", "events": ["plugin.state_changed@1"]}}' \
+    https://localhost:8443/v1/plugins
+docker compose --env-file deploy/.env --file deploy/compose.yaml --profile mysql exec runtime-mysql \
+    vendor/bin/kernel plugin:signing-key acme/erp    # a new signing key; it is shown one time
+curl $TLS https://localhost:8443/v1/health           # "delivery": lag_seconds, dead_events
+```
+
+The merchant application checks the header `X-Platform-Signature` of each request: `sha256=` and the
+HMAC-SHA256 of the body with the signing key. The platform presents the certificate of the runtime as client
+certificate, and accepts a server certificate that `PLATFORM_TLS_CLIENT_CA` signed. The certificate of the
+runtime must therefore permit the use as a client certificate (extended key usage `clientAuth`), and
+`base_url` must start with `https://`. `./bin/dev-certificates.sh <folder> host:<name>` makes a development
+server certificate for a merchant application with that host name. The README of the kernel has the rules
+for retries, dead events (`events:dead`, `events:retry`) and the plugin states.
 
 The container runs as user 10001 with a read-only root file system. It applies the migrations before the web
 server starts; a failed migration stops the start. Without the TLS files it does not start.
@@ -67,9 +89,10 @@ server starts; a failed migration stops the start. Without the TLS files it does
 | --------------------- | ------- | ------- |
 | `DATABASE_URL` | none, required | `mysql://…` (MySQL 8.4 or later) or `postgresql://…` (PostgreSQL 16 or later) |
 | `PLATFORM_INSTANCE_ID` | none, required | Identifier of the installation, 1 to 64 characters of letters, digits, `.`, `_`, `-`; the `source` of each event |
+| `PLATFORM_SECRET_KEY` | none, required | 64 hexadecimal characters in lower case (`openssl rand -hex 32`). The signing keys of the plugins are encrypted with it. A secret; the same value for each container of the installation; do not change it |
 | `MESSENGER_TRANSPORT_DSN` | `doctrine://default` | Transport of the event bus: the database of the runtime, or `amqp://…` / `amqps://…` for RabbitMQ |
-| `PLATFORM_TLS_CERTIFICATE`, `PLATFORM_TLS_KEY` | none, required | Certificate and key of the runtime (files) |
-| `PLATFORM_TLS_CLIENT_CA` | none, required | Certificate authority that signs the client certificates (file) |
+| `PLATFORM_TLS_CERTIFICATE`, `PLATFORM_TLS_KEY` | none, required | Certificate and key of the runtime (files); also the client certificate of the delivery worker |
+| `PLATFORM_TLS_CLIENT_CA` | none, required | Certificate authority that signs the client certificates, and the server certificates of the merchant applications (file) |
 | `PLATFORM_TOKEN_LIFETIME` | `3600` | Seconds until an access token expires |
 | `PLATFORM_DEV_API_WITHOUT_MTLS` | not set | `1`: start without the TLS files, API on plain HTTP port 8080. Development only; only operations without security answer |
 | `FRANKENPHP_LOOP_MAX` | `500` | A worker restarts after this number of requests |

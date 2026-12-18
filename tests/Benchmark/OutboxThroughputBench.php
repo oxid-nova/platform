@@ -14,9 +14,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Budgets (start values of the triggers T-1 and T-2, provisional until the load test of open item O-02):
  *   - the runtime records 300 events in not more than 60 seconds;
- *   - with RabbitMQ the queue lag is not more than 10 seconds: the relay worker empties the outbox table.
- * With the database transport no worker consumes the events yet, so the lag is the age of the oldest
- * event. It is reported and not judged.
+ *   - the queue lag is not more than 10 seconds: the delivery worker reads the Messenger table of the
+ *     database transport, and the relay worker empties the outbox table of the RabbitMQ transport.
  */
 final class OutboxThroughputBench extends TestCase
 {
@@ -47,7 +46,7 @@ final class OutboxThroughputBench extends TestCase
 
         $report = sprintf(
             "\nOutboxThroughputBench: %s, %d events in %.1f s; state change p50 %.2f, p95 %.2f ms;"
-            . " rate %d per minute; highest lag %d s; budget %d events in %.0f s, lag %d s with RabbitMQ\n",
+            . " rate %d per minute; highest lag %d s; budget %d events in %.0f s, lag %d s\n",
             Runtime::transport(),
             self::EVENTS,
             $seconds,
@@ -62,10 +61,8 @@ final class OutboxThroughputBench extends TestCase
         fwrite(STDERR, $report);
         self::assertLessThanOrEqual(self::BUDGET_SECONDS, $seconds, $report);
         self::assertGreaterThanOrEqual(self::EVENTS, $rate, 'The health endpoint counts each event. ' . $report);
-        if (Runtime::transport() === 'amqp') {
-            self::assertLessThanOrEqual(self::BUDGET_LAG_SECONDS, max($lags), $report);
-            self::assertSame(0, self::lagAfter($runtime, (float) self::BUDGET_LAG_SECONDS), 'The outbox is not empty.');
-        }
+        self::assertLessThanOrEqual(self::BUDGET_LAG_SECONDS, max($lags), $report);
+        self::assertSame(0, self::lagAfter($runtime, (float) self::BUDGET_LAG_SECONDS), 'Events wait for the bus.');
     }
 
     /**
