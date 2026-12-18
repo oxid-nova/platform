@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace OxidNova\Platform\Tests\Support;
+
+use RuntimeException;
+
+/**
+ * The example merchant application "oxid-nova/merchant-server" (tier 3) of the container tests. It runs in
+ * its own container with its own database, as the host "merchant-server" in the network of the runtime.
+ * Its module "acme/state-log" receives the events through the merchant SDK, reads the name of the plugin
+ * through the public API and writes each state change into its log. "bin/container-test.sh" starts it.
+ */
+final class MerchantServer
+{
+    /** The merchant module of the application; "vendor/bin/merchant-sdk platform:register" registered it. */
+    public const string MODULE = 'acme/state-log';
+
+    /**
+     * @return list<array<array-key, mixed>> the state changes of the plugin in the log of the module, in the
+     *                                       order in which they occurred
+     */
+    public static function changes(string $pluginId): array
+    {
+        $address = Runtime::merchantUrl();
+        $host = (string) parse_url($address, PHP_URL_HOST);
+        $port = (int) parse_url($address, PHP_URL_PORT);
+        $connection = curl_init($address . '/state-changes');
+        curl_setopt_array($connection, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            // The certificate of the application names its host in the network of the runtime.
+            CURLOPT_RESOLVE => [$host . ':' . $port . ':127.0.0.1'],
+            CURLOPT_CAINFO => Runtime::certificateFile('ca.pem'),
+            CURLOPT_SSLCERT => Runtime::certificateFile('operator.pem'),
+            CURLOPT_SSLKEY => Runtime::certificateFile('operator.key'),
+        ]);
+        $body = curl_exec($connection);
+        if (!is_string($body) || curl_getinfo($connection, CURLINFO_RESPONSE_CODE) !== 200) {
+            throw new RuntimeException('The merchant application does not show its log: ' . curl_error($connection));
+        }
+        $log = json_decode($body, true);
+        $changes = is_array($log) && is_array($log['data'] ?? null) ? $log['data'] : [];
+
+        return array_values(array_filter(
+            $changes,
+            static fn (mixed $change): bool => is_array($change) && ($change['plugin_id'] ?? null) === $pluginId,
+        ));
+    }
+
+    /**
+     * Waits until the log has the number of state changes of the plugin, or until the time is over.
+     *
+     * @return list<array<array-key, mixed>>
+     */
+    public static function waitFor(int $count, string $pluginId, float $seconds): array
+    {
+        $end = microtime(true) + $seconds;
+        do {
+            $changes = self::changes($pluginId);
+            if (count($changes) >= $count) {
+                return $changes;
+            }
+            usleep(200_000);
+        } while (microtime(true) < $end);
+
+        return $changes;
+    }
+}

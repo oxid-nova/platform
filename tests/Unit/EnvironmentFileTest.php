@@ -29,6 +29,7 @@ final class EnvironmentFileTest extends TestCase
         $read = [
             ...self::found('/\$\{([A-Z][A-Z0-9_]+):-/', 'bin/build-image.sh'),
             ...self::found('/\$\{([A-Z][A-Z0-9_]+):-/', 'bin/pre-commit-check.sh'),
+            ...self::found('/\$\{(MERCHANT_[A-Z0-9_]+):-/', 'bin/container-test.sh'),
             ...self::found("/'(PLATFORM_[A-Z0-9_]+)'/", 'tests/Support/Runtime.php'),
         ];
         sort($read);
