@@ -171,6 +171,31 @@ final class Runtime
     }
 
     /**
+     * @return string the database engine that "bin/container-test.sh" selected: "mysql" or "postgresql"
+     */
+    public static function engine(): string
+    {
+        return self::setting('PLATFORM_ENGINE');
+    }
+
+    /**
+     * @return non-empty-string the folder into which each benchmark writes its result
+     */
+    public static function benchmarkResults(): string
+    {
+        return self::setting('PLATFORM_BENCHMARK_RESULTS');
+    }
+
+    /**
+     * @return string|null the folder of the recorded benchmark values; null when the run does not compare
+     *                     ("PLATFORM_BENCHMARK_COMPARE" is "1" in CI: the values are those of the CI machines)
+     */
+    public static function recordedBenchmarks(): ?string
+    {
+        return self::setting('PLATFORM_BENCHMARK_COMPARE') === '1' ? dirname(__DIR__) . '/Benchmark/recorded' : null;
+    }
+
+    /**
      * @return array{lag_seconds: int, dead_events: int} the delivery metrics of the health endpoint
      */
     public function delivery(): array

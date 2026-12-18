@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OxidNova\Platform\Tests\Benchmark;
 
+use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use OxidNova\Platform\Tests\Support\Runtime;
 use PHPUnit\Framework\TestCase;
 
@@ -59,7 +60,8 @@ final class OutboxThroughputBench extends TestCase
             self::BUDGET_LAG_SECONDS,
         );
         fwrite(STDERR, $report);
-        self::assertLessThanOrEqual(self::BUDGET_SECONDS, $seconds, $report);
+        $failure = BenchmarkResult::record('OutboxThroughputBench', $seconds, 's', self::BUDGET_SECONDS);
+        self::assertNull($failure, $report);
         self::assertGreaterThanOrEqual(self::EVENTS, $rate, 'The health endpoint counts each event. ' . $report);
         self::assertLessThanOrEqual(self::BUDGET_LAG_SECONDS, max($lags), $report);
         self::assertSame(0, self::lagAfter($runtime, (float) self::BUDGET_LAG_SECONDS), 'Events wait for the bus.');

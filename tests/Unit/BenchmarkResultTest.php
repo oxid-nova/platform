@@ -6,6 +6,7 @@ namespace OxidNova\Platform\Tests\Unit;
 
 use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use PHPUnit\Framework\TestCase;
+use RuntimeException;
 
 /**
  * A benchmark writes its result as a file, and CI compares it with the recorded value of the last release
@@ -24,14 +25,16 @@ final class BenchmarkResultTest extends TestCase
 
     protected function tearDown(): void
     {
-        array_map(unlink(...), (array) glob($this->directory . '/{,recorded/}*.json', GLOB_BRACE));
+        foreach ([...self::filesIn($this->directory), ...self::filesIn($this->directory . '/recorded')] as $file) {
+            unlink($file);
+        }
         rmdir($this->directory . '/recorded');
         rmdir($this->directory);
     }
 
     public function testResultIsWrittenAsAFile(): void
     {
-        self::result(1.5)->write($this->directory);
+        self::resultOf(1.5)->write($this->directory);
 
         $file = $this->directory . '/KernelOverheadBench.postgresql.amqp.json';
         self::assertSame(
@@ -51,15 +54,15 @@ final class BenchmarkResultTest extends TestCase
     {
         $this->record(2.0);
 
-        self::assertNull(self::result(2.5)->failure($this->directory . '/recorded'));
-        self::assertNull(self::result(0.4)->failure($this->directory . '/recorded'));
+        self::assertNull(self::resultOf(2.5)->failure($this->directory . '/recorded'));
+        self::assertNull(self::resultOf(0.4)->failure($this->directory . '/recorded'));
     }
 
     public function testResultAboveTheToleranceIsARegression(): void
     {
         $this->record(2.0);
 
-        $failure = self::result(2.51)->failure($this->directory . '/recorded');
+        $failure = self::resultOf(2.51)->failure($this->directory . '/recorded');
 
         self::assertIsString($failure);
         self::assertStringContainsString('2.51 ms', $failure);
@@ -68,7 +71,7 @@ final class BenchmarkResultTest extends TestCase
 
     public function testResultAboveTheBudgetFailsAlsoWithoutAComparison(): void
     {
-        $failure = self::result(20.5)->failure(null);
+        $failure = self::resultOf(20.5)->failure(null);
 
         self::assertIsString($failure);
         self::assertStringContainsString('budget 20.00 ms', $failure);
@@ -76,7 +79,7 @@ final class BenchmarkResultTest extends TestCase
 
     public function testResultInsideTheBudgetPassesWithoutAComparison(): void
     {
-        self::assertNull(self::result(19.0)->failure(null));
+        self::assertNull(self::resultOf(19.0)->failure(null));
     }
 
     /**
@@ -84,18 +87,26 @@ final class BenchmarkResultTest extends TestCase
      */
     public function testComparisonWithoutARecordedValueFails(): void
     {
-        $failure = self::result(1.0)->failure($this->directory . '/recorded');
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('KernelOverheadBench.postgresql.amqp.json');
 
-        self::assertIsString($failure);
-        self::assertStringContainsString('KernelOverheadBench.postgresql.amqp.json', $failure);
+        self::resultOf(1.0)->failure($this->directory . '/recorded');
+    }
+
+    /**
+     * @return list<string>
+     */
+    private static function filesIn(string $directory): array
+    {
+        return glob($directory . '/*.json') ?: [];
     }
 
     private function record(float $value): void
     {
-        self::result($value)->write($this->directory . '/recorded');
+        self::resultOf($value)->write($this->directory . '/recorded');
     }
 
-    private static function result(float $value): BenchmarkResult
+    private static function resultOf(float $value): BenchmarkResult
     {
         return new BenchmarkResult('KernelOverheadBench', 'postgresql', 'amqp', $value, 'ms', 20.0);
     }

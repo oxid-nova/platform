@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OxidNova\Platform\Tests\Benchmark;
 
+use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use OxidNova\Platform\Tests\Support\ReceivedEvent;
 use OxidNova\Platform\Tests\Support\Receiver;
 use OxidNova\Platform\Tests\Support\Runtime;
@@ -70,7 +71,8 @@ final class DeliveryLagBench extends TestCase
         );
         fwrite(STDERR, $report);
         self::assertCount($expected, $received, $report);
-        self::assertLessThanOrEqual(self::BUDGET_P95_SECONDS, $lags[(int) ceil(count($lags) * 0.95) - 1], $report);
+        $p95 = $lags[(int) ceil(count($lags) * 0.95) - 1];
+        self::assertNull(BenchmarkResult::record('DeliveryLagBench', $p95, 's', self::BUDGET_P95_SECONDS), $report);
         self::assertSame($expected, count(array_unique(array_map(self::key(...), $received))), 'A request came twice.');
     }
 

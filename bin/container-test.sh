@@ -47,6 +47,9 @@ fi
 docker build "$@" --tag "$MERCHANT_IMAGE" \
     "${MERCHANT_SERVER_CONTEXT:-https://github.com/oxid-nova/merchant-server.git#$MERCHANT_SERVER_REF}" >&2
 WORK="$(mktemp -d)"
+# Each benchmark writes its result into this folder: one file for each engine and transport.
+BENCHMARK_RESULTS="${BENCHMARK_RESULTS:-$PWD/build/benchmarks}"
+mkdir -p "$BENCHMARK_RESULTS"
 LOG="$WORK/log"
 FAILED=""
 
@@ -143,6 +146,8 @@ phpunit_suite() {
         --env "PLATFORM_URL=https://localhost:${PLATFORM_PORT}" \
         --env "PLATFORM_URL_NODE_B=https://localhost:${PORT_NODE_B}" --env PLATFORM_CERTIFICATES=/certificates \
         --env "PLATFORM_TRANSPORT=${TRANSPORT}" --env PLATFORM_RECEIVER_LOG=/receiver-log \
+        --env "PLATFORM_ENGINE=${ENGINE}" --env PLATFORM_BENCHMARK_RESULTS=/benchmarks \
+        --env "PLATFORM_BENCHMARK_COMPARE=${BENCHMARK_COMPARE:-0}" --volume "$BENCHMARK_RESULTS:/benchmarks" \
         --env "PLATFORM_MERCHANT_URL=https://merchant-server:${PORT_MERCHANT}" \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" --volume "$RECEIVER_LOG:/receiver-log:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \

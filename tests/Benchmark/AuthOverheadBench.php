@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OxidNova\Platform\Tests\Benchmark;
 
+use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use OxidNova\Platform\Tests\Support\Runtime;
 use PHPUnit\Framework\TestCase;
 
@@ -47,7 +48,11 @@ final class AuthOverheadBench extends TestCase
         );
         fwrite(STDERR, $report);
 
-        self::assertLessThanOrEqual(self::BUDGET_P95_MILLISECONDS, $added, $report);
+        // The compared value is the request with a token: the difference of two small numbers changes too
+        // much from run to run. Its budget is the request without a token and the budget of the difference.
+        $budget = self::p95($plain) + self::BUDGET_P95_MILLISECONDS;
+        $failure = BenchmarkResult::record('AuthOverheadBench', self::p95($authenticated), 'ms', $budget);
+        self::assertNull($failure, $report);
     }
 
     /**

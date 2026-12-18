@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OxidNova\Platform\Tests\Benchmark;
 
+use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use OxidNova\Platform\Tests\Support\Runtime;
 use PHPUnit\Framework\TestCase;
 
@@ -46,7 +47,8 @@ final class KernelOverheadBench extends TestCase
         );
         fwrite(STDERR, $report);
 
-        self::assertLessThanOrEqual(self::BUDGET_P95_MILLISECONDS, $p95, $report);
+        $failure = BenchmarkResult::record('KernelOverheadBench', $p95, 'ms', self::BUDGET_P95_MILLISECONDS);
+        self::assertNull($failure, $report);
     }
 
     /**
