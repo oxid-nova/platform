@@ -39,7 +39,8 @@ final class ApiFlowTest extends TestCase
 
         $one = $runtime->request('GET', '/v1/plugins/' . $created->text('id'), $bearer);
         self::assertSame(200, $one->status);
-        self::assertSame($created->body, $one->body);
+        self::assertSame('', Contract::responseErrors('getPlugin', $one));
+        self::assertSame($created->json() + ['queued_events' => 0], $one->json(), 'And the number of waiting events.');
     }
 
     public function testClientIdOfADifferentCertificateGetsNoToken(): void
@@ -122,7 +123,8 @@ final class ApiFlowTest extends TestCase
             'name' => 'acme/container-test-' . bin2hex(random_bytes(4)),
             'version' => '1.0.0',
             'base_url' => 'https://merchant.internal:8443',
-            'manifest' => ['api' => 'v1', 'events' => ['order.placed@1']],
+            'events_endpoint' => '/events',
+            'manifest' => ['api' => 'v1', 'events' => ['order.created@1']],
         ];
     }
 }
