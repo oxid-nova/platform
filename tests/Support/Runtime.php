@@ -9,10 +9,11 @@ use RuntimeException;
 
 /**
  * HTTP client for the running platform runtime container. "bin/container-test.sh" starts the container,
- * makes the development certificates, and gives five environment variables: PLATFORM_URL (the API listener),
+ * makes the development certificates, and gives six environment variables: PLATFORM_URL (the API listener),
  * PLATFORM_URL_NODE_B (the API listener of a second node on the same database), PLATFORM_CERTIFICATES
- * (the folder of the certificates), PLATFORM_TRANSPORT (the transport of the event bus) and
- * PLATFORM_RECEIVER_LOG (the folder with the log of the merchant application of the tests).
+ * (the folder of the certificates), PLATFORM_TRANSPORT (the transport of the event bus),
+ * PLATFORM_MERCHANT_URL (the example merchant application "merchant-server") and PLATFORM_RECEIVER_LOG
+ * (the folder with the log of the event receiver of the benchmark).
  */
 final class Runtime
 {
@@ -146,11 +147,19 @@ final class Runtime
     }
 
     /**
-     * @return non-empty-string the folder with the log of the merchant application of the tests
+     * @return non-empty-string the folder with the log of the event receiver of the benchmark
      */
     public static function receiverLog(): string
     {
         return self::setting('PLATFORM_RECEIVER_LOG');
+    }
+
+    /**
+     * @return non-empty-string the address of the example merchant application for the tests
+     */
+    public static function merchantUrl(): string
+    {
+        return self::setting('PLATFORM_MERCHANT_URL');
     }
 
     /**
@@ -177,7 +186,7 @@ final class Runtime
     }
 
     /**
-     * Registers a plugin of the merchant application of the tests, which subscribes to the state changes
+     * Registers a plugin of the event receiver of the benchmark, which subscribes to the state changes
      * of plugins.
      *
      * @param array<string, string> $operator the header with the token

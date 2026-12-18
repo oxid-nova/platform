@@ -2,6 +2,19 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.5.1 — 2026-12-18
+
+No change of the runtime image. The container tests prove the platform together with a tier-3 application.
+
+- `bin/container-test.sh` builds the example merchant application `oxid-nova/merchant-server` (release
+  `MERCHANT_SERVER_REF` of the script; `MERCHANT_SERVER_CONTEXT=../merchant-server` for a local folder) and
+  runs it in its own container with its own PostgreSQL database. The merchant SDK registers the module
+  `acme/state-log` (`vendor/bin/merchant-sdk platform:register`, a second run changes nothing).
+- The suite `Delivery` tests registration, delivery, signature check and an API call of the module through
+  the log of the merchant application, and the uninstall of the module.
+- The event receiver `tests/Support/receiver` stays for the benchmark only (it accepts each event at once);
+  its path `/verified` is removed.
+
 ## 0.5.0 — 2026-12-18
 
 - Kernel 0.5.0: delivery of the events to the merchant applications, as a signed HTTPS POST with the

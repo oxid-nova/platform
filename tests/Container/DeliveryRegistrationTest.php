@@ -12,23 +12,21 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * The registration of a plugin that gets events (architecture document, sections 9.6 and 17; owner decisions
- * 2026-12-18). The suite "Delivery" enables the plugin that this test registers, after
- * "bin/container-test.sh" read its signing key with the console command.
+ * 2026-12-18). The suite "Delivery" tests the delivery itself, with the example merchant application.
  */
 final class DeliveryRegistrationTest extends TestCase
 {
-    /** The plugin of the merchant application of the tests; the receiver checks the signature of its events. */
-    public const string PLUGIN = 'acme/receiver';
+    private const string PLUGIN = 'acme/receiver';
 
     public function testPluginRegistersThePathForItsEvents(): void
     {
         $runtime = new Runtime('operator');
 
-        $response = $runtime->registerSubscriber($runtime->bearer('operator'), self::PLUGIN, '/verified');
+        $response = $runtime->registerSubscriber($runtime->bearer('operator'), self::PLUGIN, '/events');
 
         self::assertSame(201, $response->status, $response->body);
         self::assertSame('', Contract::responseErrors('registerPlugin', $response));
-        self::assertSame('/verified', $response->json()['events_endpoint'] ?? null);
+        self::assertSame('/events', $response->json()['events_endpoint'] ?? null);
         self::assertStringNotContainsString('signing_key', $response->body, 'No response shows the signing key.');
     }
 

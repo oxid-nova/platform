@@ -5,13 +5,15 @@ declare(strict_types=1);
 namespace OxidNova\Platform\Tests\Support;
 
 /**
- * What the merchant application of the container tests received ("tests/Support/receiver"). It runs as the
- * host "receiver" in the network of the runtime; "bin/container-test.sh" starts it and gives the folder of
- * its log.
+ * What the event receiver of the benchmark received ("tests/Support/receiver"). It accepts each event at
+ * once and writes the time, so that the benchmark measures the delivery of the platform and not the work of
+ * a merchant application. It runs as the host "receiver" in the network of the runtime;
+ * "bin/container-test.sh" starts it and gives the folder of its log. The functional tests of the delivery
+ * use the example merchant application (MerchantServer).
  */
 final class Receiver
 {
-    /** The address of the merchant application for the platform. */
+    /** The address of the receiver for the platform. */
     public const string BASE_URL = 'https://receiver:8443';
 
     /**
