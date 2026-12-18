@@ -23,10 +23,10 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/kernel": "dev-sprint-07-delivery as 0.5.0"
+        "oxid-nova/kernel": "^0.5"
     },
     "require-dev": {
-        "oxid-nova/platform-contracts": "dev-sprint-07-delivery as 1.4.0",
+        "oxid-nova/platform-contracts": "^1.4",
         "oxid-nova/quality": "^1.3"
     },
     "autoload": {
