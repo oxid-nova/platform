@@ -26,7 +26,21 @@ final class HardeningFlowTest extends TestCase
 
         self::assertSame(413, $response->status, substr($response->body, 0, 200));
         self::assertStringStartsWith('application/problem+json', $response->headers['content-type'] ?? '');
-        self::assertSame('', Contract::problemErrors($response));
+        self::assertSame('', Contract::responseErrors('registerPlugin', $response));
+    }
+
+    /**
+     * A body that is sent in chunks names no length: the platform counts what it reads.
+     */
+    public function testRequestBodyInChunksAboveTheLimitIsRefused(): void
+    {
+        $runtime = new Runtime('operator');
+        $headers = $runtime->bearer('operator')
+            + ['Content-Type' => 'application/json', 'Transfer-Encoding' => 'chunked'];
+
+        $response = $runtime->request('POST', '/v1/plugins', $headers, str_repeat('a', self::LIMIT + 1));
+
+        self::assertSame(413, $response->status, substr($response->body, 0, 200));
     }
 
     /**

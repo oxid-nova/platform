@@ -42,6 +42,10 @@ IMAGE="$(./bin/build-image.sh)"
 # The release before this one, for the rolling update. Set it to the newest release tag after each release.
 PREVIOUS_RELEASE=0.5.1
 PREVIOUS_IMAGE="$(./bin/build-image.sh "$PREVIOUS_RELEASE")"
+if [ "$IMAGE" = "$PREVIOUS_IMAGE" ]; then
+    echo "The image of this package and the image of the release $PREVIOUS_RELEASE have one name." >&2
+    exit 1
+fi
 
 # The example merchant application. COMPOSER_AUTH, when it is set, is a build secret; it is not stored in
 # the image.
@@ -176,7 +180,7 @@ phpunit_suite() {
         --env "PLATFORM_MERCHANT_URL=https://merchant-server:${PORT_MERCHANT}" \
         --volume "$PLATFORM_CERTIFICATES:/certificates:ro" --volume "$RECEIVER_LOG:/receiver-log:ro" \
         --volume "$(dirname "$PWD"):/workspace" --workdir "/workspace/$(basename "$PWD")" \
-        oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --testsuite "$@"
+        oxid-nova/quality-tools:tools-3-php8.4 vendor/bin/phpunit --fail-on-empty-test-suite --testsuite "$@"
 }
 
 runs_as_platform_user() { test "$(docker run --rm "$IMAGE" id -u)" = "10001"; }
@@ -428,9 +432,11 @@ events_left_the_transport() {
         && test "$(echo "SELECT COUNT(*) FROM $other;" | sql)" = "0"
 }
 
-# worker_stops_without_an_error <relay|deliver>: each container of the worker ends with exit code 0.
+# worker_stops_without_an_error <relay|deliver>: each container of the worker ends with exit code 0, also a
+# container that ended before the stop.
 worker_stops_without_an_error() {
-    containers="$(compose ps --quiet "$1-$ENGINE")"
+    containers="$(compose ps --all --quiet "$1-$ENGINE")"
+    test -n "$containers" || return 1
     compose stop "$1-$ENGINE" || return 1
     for container in $containers; do
         test "$(docker inspect --format '{{.State.ExitCode}}' "$container")" = "0" || return 1
@@ -481,11 +487,12 @@ no_event_is_relayed_two_times() {
     test "$deliveries" -gt 0 && test "$twice" = "0"
 }
 
-# token_status <client>: the status of a token request of the client, from the host.
-token_status() {
+# client_request <client> <token|status>: asks for a token of the client, from the host. "token" prints the
+# access token; "status" prints the status of the token request.
+client_request() {
     docker run --rm --network host --user "$(id -u):$(id -g)" --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
         oxid-nova/quality-tools:tools-3-php8.4 php -r '
-            $request = curl_init("https://localhost:" . $argv[2] . "/v1/oauth/token");
+            $request = curl_init("https://localhost:" . $argv[3] . "/v1/oauth/token");
             curl_setopt_array($request, [
                 CURLOPT_CAINFO => "/certificates/ca.pem",
                 CURLOPT_SSLCERT => "/certificates/$argv[1].pem",
@@ -493,20 +500,44 @@ token_status() {
                 CURLOPT_POSTFIELDS => "grant_type=client_credentials&client_id=$argv[1]",
                 CURLOPT_RETURNTRANSFER => true,
             ]);
+            $body = json_decode((string) curl_exec($request), true);
+            echo $argv[2] === "token" ? ($body["access_token"] ?? "") : curl_getinfo($request, CURLINFO_RESPONSE_CODE);
+        ' "$1" "$2" "$PLATFORM_PORT"
+}
+
+# plugin_list_status <client>: the status of "GET /v1/plugins" with the token in ACCESS_TOKEN.
+plugin_list_status() {
+    docker run --rm --network host --user "$(id -u):$(id -g)" --volume "$PLATFORM_CERTIFICATES:/certificates:ro" \
+        --env ACCESS_TOKEN oxid-nova/quality-tools:tools-3-php8.4 php -r '
+            $request = curl_init("https://localhost:" . $argv[2] . "/v1/plugins");
+            curl_setopt_array($request, [
+                CURLOPT_CAINFO => "/certificates/ca.pem",
+                CURLOPT_SSLCERT => "/certificates/$argv[1].pem",
+                CURLOPT_SSLKEY => "/certificates/$argv[1].key",
+                CURLOPT_HTTPHEADER => ["Authorization: Bearer " . getenv("ACCESS_TOKEN")],
+                CURLOPT_RETURNTRANSFER => true,
+            ]);
             curl_exec($request);
             echo curl_getinfo($request, CURLINFO_RESPONSE_CODE);
         ' "$1" "$PLATFORM_PORT"
 }
 
-# The operator manages a client in the running container, and the audit log has the changes.
+# The operator manages a client in the running container: a token that the client has is refused after
+# "client:disable", the client gets no new token, and the audit log has the changes.
 operator_disables_a_client() {
-    test "$(token_status reader)" = "200" \
-        && runtime vendor/bin/kernel client:revoke-tokens reader \
+    ACCESS_TOKEN="$(client_request reader token)"
+    export ACCESS_TOKEN
+    test -n "$ACCESS_TOKEN" && test "$(plugin_list_status reader)" = "200" \
         && runtime vendor/bin/kernel client:disable reader \
-        && test "$(token_status reader)" = "401" && test "$(token_status operator)" = "200" \
+        && test "$(plugin_list_status reader)" = "401" \
+        && test "$(client_request reader status)" = "401" && test "$(client_request operator status)" = "200" \
+        && runtime vendor/bin/kernel client:revoke-tokens reader \
         && runtime vendor/bin/kernel audit:export >"$LOG.audit" \
         && test "$(grep -c '"client_id":"reader","token_id":null,"operation":"client:disable"' "$LOG.audit")" = "1" \
         && test "$(grep -c '"operation":"client:revoke-tokens"' "$LOG.audit")" = "1"
+    result="$?"
+    unset ACCESS_TOKEN
+    return "$result"
 }
 
 # Rolling update and rollback (architecture document, section 15.2): the node of the previous release and a

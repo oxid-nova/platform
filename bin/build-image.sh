@@ -51,6 +51,11 @@ lock_value() {
 
 KERNEL_BASE="oxid-nova/kernel-base:$(lock_value kernel)"
 IMAGE="oxid-nova/platform:$(lock_value tag)"
+# The image of a release names the release, so that it does not take the name of the image of this package
+# when both have one kernel version.
+if [ -n "${1:-}" ]; then
+    IMAGE="$IMAGE-release-$1"
+fi
 CONTEXT="https://github.com/oxid-nova/kernel.git#$(lock_value reference):docker"
 # The local base image is for the package as it is on disk, not for a release.
 if [ -z "${1:-}" ] && [ -n "${KERNEL_DOCKER_CONTEXT:-}" ]; then

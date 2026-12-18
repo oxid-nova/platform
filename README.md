@@ -127,6 +127,10 @@ Rollback: if the health check of the new container fails, or the error rate incr
 with the new image and set the tag of the release before. The database stays as it is: the release before
 works with the migrated database. Do not go back more than one release.
 
+While a container of the release before runs, do not use a command that is new in the release: that
+container does not know its effect. Example: release 0.5 accepts a client that `client:disable` of release
+0.6 disabled.
+
 Limits of the proof: one release back, the database transport, no load during the update.
 
 ## Development
