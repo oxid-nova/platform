@@ -1,0 +1,8 @@
+{
+    "name": "CatalogProductBench",
+    "engine": "mysql",
+    "transport": "doctrine",
+    "value": 4.523,
+    "unit": "ms",
+    "budget": 20.0
+}

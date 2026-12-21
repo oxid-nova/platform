@@ -24,6 +24,10 @@
         <testsuite name="Upgrade">
             <directory>tests/Upgrade</directory>
         </testsuite>
+        <!-- On the seeded catalog of 2,000,000 products; one time for each engine. -->
+        <testsuite name="CatalogBenchmark">
+            <directory suffix="Bench.php">tests/CatalogBenchmark</directory>
+        </testsuite>
         <testsuite name="Benchmark">
             <directory suffix="Bench.php">tests/Benchmark</directory>
         </testsuite>

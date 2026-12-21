@@ -14,6 +14,10 @@
         },
         {
             "type": "vcs",
+            "url": "https://github.com/oxid-nova/domain-catalog"
+        },
+        {
+            "type": "vcs",
             "url": "https://github.com/oxid-nova/kernel-contracts"
         },
         {
@@ -23,7 +27,8 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/kernel": "^0.6"
+        "oxid-nova/domain-catalog": "^0.1",
+        "oxid-nova/kernel": "^0.7"
     },
     "require-dev": {
         "oxid-nova/platform-contracts": "^1.5",
