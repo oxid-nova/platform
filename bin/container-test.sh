@@ -399,7 +399,8 @@ override_starts_without_mtls_and_keeps_authentication() {
 # sql: runs the statements of the standard input in the database of the runtime; one value for each line.
 sql() {
     if [ "$ENGINE" = "mysql" ]; then
-        compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --user=nova --skip-column-names nova'
+        compose exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" mysql --user=nova \
+            --default-character-set=utf8mb4 --skip-column-names nova'
         return
     fi
     compose exec -T postgresql psql --username=nova --dbname=nova --tuples-only --no-align --set=ON_ERROR_STOP=1

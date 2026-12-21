@@ -43,6 +43,7 @@ final class CatalogFlowTest extends TestCase
 
     /**
      * A product without attributes has an empty JSON object, not an empty list: the contract says "object".
+     * A product without a description has no field "description": a localized text has one language or more.
      */
     public function testProductWithoutOptionalValuesObeysTheContract(): void
     {
@@ -52,6 +53,7 @@ final class CatalogFlowTest extends TestCase
 
         self::assertSame('', Contract::responseErrors('getProduct', $response));
         self::assertStringContainsString('"attributes":{}', $response->body);
+        self::assertArrayNotHasKey('description', $response->json());
         self::assertFalse($response->json()['active'] ?? null);
     }
 

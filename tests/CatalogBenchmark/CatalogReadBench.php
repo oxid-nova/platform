@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OxidNova\Platform\Tests\CatalogBenchmark;
 
+use DateTimeImmutable;
 use OxidNova\Platform\Tests\Support\BenchmarkResult;
 use OxidNova\Platform\Tests\Support\Runtime;
 use PHPUnit\Framework\TestCase;
@@ -15,7 +16,8 @@ use PHPUnit\Framework\TestCase;
  *
  * Budgets (provisional; the architecture document gives no number for the read API): one product by SKU
  * p95 not more than 20 ms; a page of 100 products p95 not more than 50 ms, for the first page, a page near
- * the end, the page of a category and a page of the products that changed since a time.
+ * the end, the page of a category, and the first page and a page near the end of the products that changed
+ * since a time.
  */
 final class CatalogReadBench extends TestCase
 {
@@ -62,6 +64,8 @@ final class CatalogReadBench extends TestCase
             'near the end' => '/v1/products?limit=100&cursor=' . $nearTheEnd,
             'category' => '/v1/products?limit=100&category=bench-10000',
             'changed' => '/v1/products?limit=100&updated_since=' . rawurlencode('2026-06-01T00:00:00+00:00'),
+            'changed, near the end' => '/v1/products?limit=100&updated_since='
+                . rawurlencode('2026-01-01T00:00:00+00:00') . '&cursor=' . self::cursorOfTheChangeList(),
         ];
         $p95 = [];
         foreach ($pages as $kind => $path) {
@@ -75,6 +79,19 @@ final class CatalogReadBench extends TestCase
         fwrite(STDERR, $report);
 
         self::assertNull(BenchmarkResult::record('CatalogPageBench', max($p95), 'ms', self::PAGE_BUDGET), $report);
+    }
+
+    /**
+     * The seed gives the products update times that are 10 seconds apart, from 2026-01-01. The cursor is
+     * the place of the product 1,000 before the last one.
+     */
+    private static function cursorOfTheChangeList(): string
+    {
+        $time = (new DateTimeImmutable('2026-01-01 00:00:00 UTC'))
+            ->modify(sprintf('+%d seconds', (self::PRODUCTS - 1000) * 10))
+            ->format('Y-m-d H:i:s');
+
+        return rtrim(strtr(base64_encode('{"id":1,"at":"' . $time . '"}'), '+/', '-_'), '=');
     }
 
     /**

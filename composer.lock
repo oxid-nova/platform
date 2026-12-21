@@ -558,12 +558,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/domain-catalog.git",
-                "reference": "1eaee34b615b5b041189ca54b003800e4675db6a"
+                "reference": "c059d4009dd968d8d4dd03efcb94cea3eb5306ab"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/domain-catalog/zipball/1eaee34b615b5b041189ca54b003800e4675db6a",
-                "reference": "1eaee34b615b5b041189ca54b003800e4675db6a",
+                "url": "https://api.github.com/repos/oxid-nova/domain-catalog/zipball/c059d4009dd968d8d4dd03efcb94cea3eb5306ab",
+                "reference": "c059d4009dd968d8d4dd03efcb94cea3eb5306ab",
                 "shasum": ""
             },
             "require": {
@@ -621,7 +621,7 @@
                 "source": "https://github.com/oxid-nova/domain-catalog/tree/sprint-10-catalog",
                 "issues": "https://github.com/oxid-nova/domain-catalog/issues"
             },
-            "time": "2026-12-21T09:45:01+00:00"
+            "time": "2026-12-21T10:08:20+00:00"
         },
         {
             "name": "oxid-nova/kernel",
@@ -629,12 +629,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "e19df3dade86bc0d132ac7954858540b5c856b6e"
+                "reference": "dd2c963f4d341ed7ecb11957244f3fa6b3f7defb"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/e19df3dade86bc0d132ac7954858540b5c856b6e",
-                "reference": "e19df3dade86bc0d132ac7954858540b5c856b6e",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/dd2c963f4d341ed7ecb11957244f3fa6b3f7defb",
+                "reference": "dd2c963f4d341ed7ecb11957244f3fa6b3f7defb",
                 "shasum": ""
             },
             "require": {
@@ -704,7 +704,7 @@
                 "source": "https://github.com/oxid-nova/kernel/tree/sprint-10-catalog",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-21T09:54:22+00:00"
+            "time": "2026-12-21T10:20:26+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",

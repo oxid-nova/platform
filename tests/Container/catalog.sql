@@ -16,7 +16,8 @@ INSERT INTO catalog_products (sku, parent_sku, active, ean, weight_g, tax_class,
     ('TEST-LACES', NULL, TRUE, NULL, 20, 'standard', '2026-12-05 10:00:00');
 
 INSERT INTO catalog_product_texts (product_id, language, name, description)
-SELECT id, 'en', CONCAT('Product ', sku), CONCAT('The product ', sku, '.') FROM catalog_products WHERE sku LIKE 'TEST-%';
+SELECT id, 'en', CONCAT('Product ', sku), CASE WHEN sku <> 'TEST-SOCK' THEN CONCAT('The product ', sku, '.') END
+FROM catalog_products WHERE sku LIKE 'TEST-%';
 INSERT INTO catalog_product_texts (product_id, language, name, description)
 SELECT id, 'de', 'Schuh, Größe 42', NULL FROM catalog_products WHERE sku = 'TEST-SHOE-42';
 
