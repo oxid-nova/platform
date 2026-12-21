@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "0f50ff54a9893348da54458612f33c66",
+    "content-hash": "b2237a8cede11612482c06566849b8aa",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -553,17 +553,88 @@
             "published-time": "2026-11-24T20:08:31+00:00"
         },
         {
-            "name": "oxid-nova/kernel",
-            "version": "0.6.0",
+            "name": "oxid-nova/domain-catalog",
+            "version": "dev-sprint-10-catalog",
             "source": {
                 "type": "git",
-                "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "7b7502a5644105d160b08f68b8efcbf4770f0456"
+                "url": "https://github.com/oxid-nova/domain-catalog.git",
+                "reference": "1eaee34b615b5b041189ca54b003800e4675db6a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/7b7502a5644105d160b08f68b8efcbf4770f0456",
-                "reference": "7b7502a5644105d160b08f68b8efcbf4770f0456",
+                "url": "https://api.github.com/repos/oxid-nova/domain-catalog/zipball/1eaee34b615b5b041189ca54b003800e4675db6a",
+                "reference": "1eaee34b615b5b041189ca54b003800e4675db6a",
+                "shasum": ""
+            },
+            "require": {
+                "doctrine/dbal": "^4.6",
+                "doctrine/migrations": "^3.10",
+                "oxid-nova/kernel-contracts": "dev-sprint-10-catalog as 0.3.0",
+                "php": "^8.4",
+                "symfony/dependency-injection": "^7.4 || ^8.0"
+            },
+            "require-dev": {
+                "oxid-nova/quality": "^1.0"
+            },
+            "type": "library",
+            "extra": {
+                "oxid-nova": {
+                    "module": "OxidNova\\Domain\\Catalog\\CatalogModule",
+                    "container-dump": "tests/container-dump.php"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "OxidNova\\Domain\\Catalog\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "OxidNova\\Domain\\Catalog\\Tests\\": "tests/"
+                }
+            },
+            "scripts": {
+                "phpcs": [
+                    "pre-commit-check --gate=phpcs"
+                ],
+                "phpstan": [
+                    "pre-commit-check --gate=phpstan"
+                ],
+                "phpmd": [
+                    "pre-commit-check --gate=phpmd"
+                ],
+                "dead-code": [
+                    "pre-commit-check --gate=dead-code"
+                ],
+                "boundaries": [
+                    "pre-commit-check --gate=boundaries"
+                ],
+                "test": [
+                    "pre-commit-check --gate=unit --gate=integration"
+                ]
+            },
+            "license": [
+                "proprietary"
+            ],
+            "description": "Domain module catalog: products and categories, and the catalog operations of the public API.",
+            "support": {
+                "source": "https://github.com/oxid-nova/domain-catalog/tree/sprint-10-catalog",
+                "issues": "https://github.com/oxid-nova/domain-catalog/issues"
+            },
+            "time": "2026-12-21T09:45:01+00:00"
+        },
+        {
+            "name": "oxid-nova/kernel",
+            "version": "dev-sprint-10-catalog",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/oxid-nova/kernel.git",
+                "reference": "e19df3dade86bc0d132ac7954858540b5c856b6e"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/e19df3dade86bc0d132ac7954858540b5c856b6e",
+                "reference": "e19df3dade86bc0d132ac7954858540b5c856b6e",
                 "shasum": ""
             },
             "require": {
@@ -572,7 +643,7 @@
                 "ext-amqp": "*",
                 "ext-pcntl": "*",
                 "ext-sodium": "*",
-                "oxid-nova/kernel-contracts": "^0.2",
+                "oxid-nova/kernel-contracts": "dev-sprint-10-catalog as 0.3.0",
                 "oxid-nova/platform-contracts": "^1.5",
                 "php": "^8.4",
                 "symfony/amqp-messenger": "^7.4",
@@ -630,23 +701,23 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/0.6.0",
+                "source": "https://github.com/oxid-nova/kernel/tree/sprint-10-catalog",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-18T18:22:27+00:00"
+            "time": "2026-12-21T09:54:22+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
-            "version": "0.2.0",
+            "version": "dev-sprint-10-catalog",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel-contracts.git",
-                "reference": "1a42015f3ee364464844301f2e684855e9799334"
+                "reference": "196552933f19543da5efff22fb72c030a067aec7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/1a42015f3ee364464844301f2e684855e9799334",
-                "reference": "1a42015f3ee364464844301f2e684855e9799334",
+                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/196552933f19543da5efff22fb72c030a067aec7",
+                "reference": "196552933f19543da5efff22fb72c030a067aec7",
                 "shasum": ""
             },
             "require": {
@@ -694,10 +765,10 @@
             ],
             "description": "PHP interfaces between the kernel and the domain modules.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel-contracts/tree/0.2.0",
+                "source": "https://github.com/oxid-nova/kernel-contracts/tree/sprint-10-catalog",
                 "issues": "https://github.com/oxid-nova/kernel-contracts/issues"
             },
-            "time": "2026-12-17T17:15:20+00:00"
+            "time": "2026-12-21T09:35:03+00:00"
         },
         {
             "name": "oxid-nova/platform-contracts",
@@ -5242,24 +5313,24 @@
         },
         {
             "name": "sebastian/diff",
-            "version": "7.0.1",
+            "version": "7.0.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/sebastianbergmann/diff.git",
-                "reference": "cd4cabe39f8a4e8ee6818ba99f10a05561ea4ad6"
+                "reference": "2897a16cdd5695154e21d0d7dc7d39d2b153e094"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/sebastianbergmann/diff/zipball/cd4cabe39f8a4e8ee6818ba99f10a05561ea4ad6",
-                "reference": "cd4cabe39f8a4e8ee6818ba99f10a05561ea4ad6",
+                "url": "https://api.github.com/repos/sebastianbergmann/diff/zipball/2897a16cdd5695154e21d0d7dc7d39d2b153e094",
+                "reference": "2897a16cdd5695154e21d0d7dc7d39d2b153e094",
                 "shasum": ""
             },
             "require": {
                 "php": ">=8.3"
             },
             "require-dev": {
-                "phpunit/phpunit": "^12.5.33",
-                "symfony/process": "^7.4.17"
+                "phpunit/phpunit": "^12.5.50",
+                "symfony/process": "^7.4.27"
             },
             "type": "library",
             "extra": {
@@ -5297,7 +5368,7 @@
             "support": {
                 "issues": "https://github.com/sebastianbergmann/diff/issues",
                 "security": "https://github.com/sebastianbergmann/diff/security/policy",
-                "source": "https://github.com/sebastianbergmann/diff/tree/7.0.1"
+                "source": "https://github.com/sebastianbergmann/diff/tree/7.0.2"
             },
             "funding": [
                 {
@@ -5311,14 +5382,10 @@
                 {
                     "url": "https://thanks.dev/u/gh/sebastianbergmann",
                     "type": "thanks_dev"
-                },
-                {
-                    "url": "https://tidelift.com/funding/github/packagist/sebastian/diff",
-                    "type": "tidelift"
                 }
             ],
-            "time": "2026-08-25T15:35:54+00:00",
-            "published-time": "2026-08-25T15:37:16+00:00"
+            "time": "2026-12-20T10:14:51+00:00",
+            "published-time": "2026-12-20T10:15:53+00:00"
         },
         {
             "name": "sebastian/environment",
@@ -6143,16 +6210,16 @@
         },
         {
             "name": "staabm/side-effects-detector",
-            "version": "1.0.5",
+            "version": "1.0.6",
             "source": {
                 "type": "git",
                 "url": "https://github.com/staabm/side-effects-detector.git",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163"
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/d8334211a140ce329c13726d4a715adbddd0a163",
-                "reference": "d8334211a140ce329c13726d4a715adbddd0a163",
+                "url": "https://api.github.com/repos/staabm/side-effects-detector/zipball/8436dff88fffa0ad10c9cb00adc79d2ce258032f",
+                "reference": "8436dff88fffa0ad10c9cb00adc79d2ce258032f",
                 "shasum": ""
             },
             "require": {
@@ -6161,11 +6228,10 @@
             },
             "require-dev": {
                 "phpstan/extension-installer": "^1.4.3",
-                "phpstan/phpstan": "^1.12.6",
+                "phpstan/phpstan": "^2",
                 "phpunit/phpunit": "^9.6.21",
-                "symfony/var-dumper": "^5.4.43",
-                "tomasvotruba/type-coverage": "1.0.0",
-                "tomasvotruba/unused-public": "1.0.0"
+                "symfony/var-dumper": "^5.4.43|| ^6.0 || ^7.0 || ^8.0",
+                "tomasvotruba/unused-public": "^2"
             },
             "type": "library",
             "autoload": {
@@ -6183,7 +6249,7 @@
             ],
             "support": {
                 "issues": "https://github.com/staabm/side-effects-detector/issues",
-                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.5"
+                "source": "https://github.com/staabm/side-effects-detector/tree/1.0.6"
             },
             "funding": [
                 {
@@ -6191,8 +6257,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2024-10-20T05:08:20+00:00",
-            "published-time": "2024-10-20T05:09:39+00:00"
+            "time": "2026-12-21T06:49:43+00:00",
+            "published-time": "2026-12-21T06:50:45+00:00"
         },
         {
             "name": "symfony/process",
@@ -6312,10 +6378,26 @@
             "published-time": "2025-12-08T11:19:39+00:00"
         }
     ],
-    "aliases": [],
-    "minimum-stability": "stable",
-    "stability-flags": {},
-    "prefer-stable": false,
+    "aliases": [
+        {
+            "package": "oxid-nova/domain-catalog",
+            "version": "dev-sprint-10-catalog",
+            "alias": "0.1.0",
+            "alias_normalized": "0.1.0.0"
+        },
+        {
+            "package": "oxid-nova/kernel",
+            "version": "dev-sprint-10-catalog",
+            "alias": "0.7.0",
+            "alias_normalized": "0.7.0.0"
+        }
+    ],
+    "minimum-stability": "dev",
+    "stability-flags": {
+        "oxid-nova/domain-catalog": 20,
+        "oxid-nova/kernel": 20
+    },
+    "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"
