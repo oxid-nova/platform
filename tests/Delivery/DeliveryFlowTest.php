@@ -52,6 +52,23 @@ final class DeliveryFlowTest extends TestCase
         self::assertSame(array_fill(0, 4, $name), array_column($changes, 'plugin_name'), 'Read through the API.');
     }
 
+    /**
+     * The merchant application reads the catalog through the merchant SDK, with the API client of its
+     * module (scope "catalog:read"). That client works only while the module is enabled: this test is after
+     * the enable and before the disable. "bin/container-test.sh" wrote the test catalog.
+     */
+    public function testEnabledModuleReadsAProductOfTheCatalog(): void
+    {
+        self::assertSame([
+            'sku' => 'TEST-SHOE-42',
+            'active' => true,
+            'name' => ['de' => 'Schuh, Größe 42', 'en' => 'Product TEST-SHOE-42'],
+            'categories' => ['test-shoes', 'test-sneakers'],
+            'updated_at' => '2026-12-02T10:00:00+00:00',
+        ], MerchantServer::product('TEST-SHOE-42'));
+        self::assertNull(MerchantServer::product('TEST-NO-SUCH-SKU'));
+    }
+
     #[Depends('testEnabledModuleGetsTheStateChangesInOrderAndReadsThePluginThroughTheApi')]
     public function testDisabledModuleGetsItsKeptEventsAfterTheEnable(): void
     {

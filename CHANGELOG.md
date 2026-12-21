@@ -2,6 +2,20 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.7.0 — unreleased
+
+The runtime image has the first domain module: the catalog (`oxid-nova/domain-catalog` 0.1.0) on kernel 0.7.0.
+The image is `oxid-nova/platform:0.7.0-d0.1.0`, and `GET /v1/health` names `domain_version`.
+
+- **New:** `GET /v1/products`, `GET /v1/products/{sku}` and `GET /v1/categories` (scope `catalog:read`).
+  The catalog has no write path yet: the bulk import is the next sprint.
+- Seven new tables `catalog_*`. A node of 0.6.0 does not read them: rolling update and rollback work.
+- Container tests of the three operations against the contract, on two nodes, and through the merchant
+  application (`merchant-server` 0.2.0 reads a product with the SDK).
+- `CatalogReadBench` on 2,000,000 products and 20,000 categories (`tests/CatalogBenchmark`, one run for each
+  engine). Budgets, provisional: one product by SKU p95 20 ms; a page of 100 products p95 50 ms.
+- `PREVIOUS_RELEASE` of the container test is 0.6.0.
+
 ## 0.6.0 — 2026-12-18
 
 The runtime image has kernel 0.6.0 (hardening: client management, audit export, cleanup, idempotent state
