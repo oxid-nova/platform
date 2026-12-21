@@ -106,8 +106,8 @@ final class ApiFlowTest extends TestCase
         $operator = new Runtime('operator');
         $reader = new Runtime('reader');
 
-        $withoutScope = $operator->request('GET', '/v1/products', $operator->bearer('operator'));
-        $withScope = $reader->request('GET', '/v1/products', $reader->bearer('reader'));
+        $withoutScope = $operator->request('GET', '/v1/orders', $operator->bearer('operator'));
+        $withScope = $reader->request('GET', '/v1/orders', $reader->bearer('reader'));
 
         self::assertSame(403, $withoutScope->status);
         self::assertSame(501, $withScope->status);

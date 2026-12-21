@@ -24,13 +24,12 @@ final class RuntimeContainerTest extends TestCase
         self::assertSame('healthy', $response->json()['status'] ?? null);
     }
 
-    public function testHealthNamesTheKernelOfTheLockFileAndNoDomainVersionWithoutADomainModule(): void
+    public function testHealthNamesTheKernelOfTheLockFile(): void
     {
         $health = (new Runtime())->request('GET', '/v1/health')->json();
 
         self::assertSame(InstalledVersions::getPrettyVersion('oxid-nova/kernel'), $health['kernel_version'] ?? null);
         self::assertSame(['v1'], $health['api_versions'] ?? null);
-        self::assertArrayNotHasKey('domain_version', $health);
     }
 
     public function testUnknownPathIsAProblemDetailsResponseWithoutInternals(): void

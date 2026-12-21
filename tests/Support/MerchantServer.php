@@ -23,22 +23,9 @@ final class MerchantServer
      */
     public static function changes(string $pluginId): array
     {
-        $address = Runtime::merchantUrl();
-        $host = (string) parse_url($address, PHP_URL_HOST);
-        $port = (int) parse_url($address, PHP_URL_PORT);
-        $connection = curl_init($address . '/state-changes');
-        curl_setopt_array($connection, [
-            CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_TIMEOUT => 10,
-            // The certificate of the application names its host in the network of the runtime.
-            CURLOPT_RESOLVE => [$host . ':' . $port . ':127.0.0.1'],
-            CURLOPT_CAINFO => Runtime::certificateFile('ca.pem'),
-            CURLOPT_SSLCERT => Runtime::certificateFile('operator.pem'),
-            CURLOPT_SSLKEY => Runtime::certificateFile('operator.key'),
-        ]);
-        $body = curl_exec($connection);
-        if (!is_string($body) || curl_getinfo($connection, CURLINFO_RESPONSE_CODE) !== 200) {
-            throw new RuntimeException('The merchant application does not show its log: ' . curl_error($connection));
+        [$status, $body] = self::get('/state-changes');
+        if ($status !== 200) {
+            throw new RuntimeException('The merchant application does not show its log: status ' . $status);
         }
         $log = json_decode($body, true);
         $changes = is_array($log) && is_array($log['data'] ?? null) ? $log['data'] : [];
@@ -66,5 +53,48 @@ final class MerchantServer
         } while (microtime(true) < $end);
 
         return $changes;
+    }
+
+    /**
+     * @return array<array-key, mixed>|null the product as the application shows it; null when it answers 404
+     */
+    public static function product(string $sku): ?array
+    {
+        [$status, $body] = self::get('/products/' . rawurlencode($sku));
+        $product = json_decode($body, true);
+        if ($status === 404) {
+            return null;
+        }
+        if ($status !== 200 || !is_array($product)) {
+            throw new RuntimeException('The merchant application does not show the product: status ' . $status);
+        }
+
+        return $product;
+    }
+
+    /**
+     * @return array{int, string} status and body
+     */
+    private static function get(string $path): array
+    {
+        $address = Runtime::merchantUrl();
+        $host = (string) parse_url($address, PHP_URL_HOST);
+        $port = (int) parse_url($address, PHP_URL_PORT);
+        $connection = curl_init($address . $path);
+        curl_setopt_array($connection, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10,
+            // The certificate of the application names its host in the network of the runtime.
+            CURLOPT_RESOLVE => [$host . ':' . $port . ':127.0.0.1'],
+            CURLOPT_CAINFO => Runtime::certificateFile('ca.pem'),
+            CURLOPT_SSLCERT => Runtime::certificateFile('operator.pem'),
+            CURLOPT_SSLKEY => Runtime::certificateFile('operator.key'),
+        ]);
+        $body = curl_exec($connection);
+        if (!is_string($body)) {
+            throw new RuntimeException('The merchant application does not answer: ' . curl_error($connection));
+        }
+
+        return [(int) curl_getinfo($connection, CURLINFO_RESPONSE_CODE), $body];
     }
 }

@@ -40,7 +40,7 @@ esac
 
 IMAGE="$(./bin/build-image.sh)"
 # The release before this one, for the rolling update. Set it to the newest release tag after each release.
-PREVIOUS_RELEASE=0.5.1
+PREVIOUS_RELEASE=0.6.0
 PREVIOUS_IMAGE="$(./bin/build-image.sh "$PREVIOUS_RELEASE")"
 if [ "$IMAGE" = "$PREVIOUS_IMAGE" ]; then
     echo "The image of this package and the image of the release $PREVIOUS_RELEASE have one name." >&2
@@ -146,7 +146,7 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        benches="KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|DeliveryLagBench"
+        benches="KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|DeliveryLagBench|Catalog[A-Za-z]+Bench"
         grep -E "^ *($benches|workers|events|seeded [a-z]+):" "$LOG.out" || true
         return 0
     fi
@@ -275,7 +275,7 @@ module_gets_its_client_and_its_signing_key() {
     MERCHANT_KEYS="$WORK/merchant-keys-$ENGINE-$TRANSPORT"
     mkdir -p "$MERCHANT_KEYS" && chmod 755 "$MERCHANT_KEYS"
     runtime vendor/bin/kernel client:create state-log /run/platform/tls/state-log.pem \
-        --scope=plugins:read --plugin=acme/state-log \
+        --scope=plugins:read --scope=catalog:read --plugin=acme/state-log \
         && runtime vendor/bin/kernel plugin:signing-key acme/state-log | grep -E '^[0-9a-f]{64}$' \
             >"$MERCHANT_KEYS/acme.state-log.key" \
         && chmod 644 "$MERCHANT_KEYS/acme.state-log.key" \
@@ -333,14 +333,14 @@ merchant_application_has_no_failure() {
 
 operator_client_is_created() {
     runtime vendor/bin/kernel client:create operator /run/platform/tls/operator.pem \
-        --scope=plugins:read --scope=plugins:write
+        --scope=plugins:read --scope=plugins:write --scope=catalog:read
 }
 
 clients_are_created() {
     operator_client_is_created \
         && runtime vendor/bin/kernel client:create auditor /run/platform/tls/auditor.pem --scope=audit:read \
         && runtime vendor/bin/kernel client:create reader /run/platform/tls/reader.pem \
-            --scope=plugins:read --scope=catalog:read \
+            --scope=plugins:read --scope=catalog:read --scope=orders:read \
         && runtime vendor/bin/kernel client:create module /run/platform/tls/module.pem \
             --scope=plugins:read --plugin=acme/lifecycle \
         && runtime vendor/bin/kernel client:create bench-module /run/platform/tls/bench-module.pem \
@@ -406,6 +406,11 @@ sql() {
 }
 
 bench_data_is_seeded() { sql <"tests/Benchmark/seed.$ENGINE.sql"; }
+
+# The catalog has no write path yet: the script writes the rows that the container suite reads.
+test_catalog_is_written() { sql <tests/Container/catalog.sql; }
+
+catalog_bench_data_is_seeded() { sql <"tests/CatalogBenchmark/seed.$ENGINE.sql"; }
 
 # The suites changed the state of plugins. Each change is an event, and the workers took each one out of
 # the place of its transport: the Messenger table (each row processed), or the outbox table (each row
@@ -646,6 +651,7 @@ for ENGINE in $ENGINES; do
         check "$RUN: event receiver of the benchmark becomes ready" receiver_starts
         check "$RUN: event receiver refuses a client without a certificate" \
             receiver_refuses_a_client_without_a_certificate
+        check "$RUN: test catalog is written" test_catalog_is_written
         check "$RUN: container suite" phpunit_suite Container
         check "$RUN: merchant SDK registers the module; a second run changes nothing" \
             merchant_module_is_registered_one_time
@@ -659,6 +665,11 @@ for ENGINE in $ENGINES; do
         check "$RUN: events of the state changes left the transport" events_left_the_transport
         check "$RUN: 10,000 clients, 1,000 plugins and 100,000 events for the benchmark" bench_data_is_seeded
         check "$RUN: benchmark" phpunit_suite Benchmark
+        # The read of the catalog does not use the event bus: one run for each engine.
+        if [ "$TRANSPORT" = "doctrine" ]; then
+            check "$RUN: 2,000,000 products and 20,000 categories for the benchmark" catalog_bench_data_is_seeded
+            check "$RUN: catalog benchmark" phpunit_suite CatalogBenchmark
+        fi
         if [ "$TRANSPORT" = "amqp" ]; then
             check "$RUN: no event has two deliveries for one plugin" no_event_is_relayed_two_times
         fi
