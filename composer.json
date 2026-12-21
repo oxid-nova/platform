@@ -18,6 +18,10 @@
         },
         {
             "type": "vcs",
+            "url": "https://github.com/oxid-nova/domain-user"
+        },
+        {
+            "type": "vcs",
             "url": "https://github.com/oxid-nova/kernel-contracts"
         },
         {
@@ -27,12 +31,13 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/domain-catalog": "^0.1",
-        "oxid-nova/kernel": "^0.7"
+        "oxid-nova/domain-catalog": "dev-sprint-11-user as 0.2.0",
+        "oxid-nova/domain-user": "dev-sprint-11-user as 0.2.0",
+        "oxid-nova/kernel": "dev-sprint-11-user as 0.8.0"
     },
     "require-dev": {
-        "oxid-nova/platform-contracts": "^1.5",
-        "oxid-nova/quality": "^1.6"
+        "oxid-nova/platform-contracts": "dev-sprint-11-user as 1.6.0",
+        "oxid-nova/quality": "dev-sprint-11-user as 1.7.0"
     },
     "autoload": {
         "psr-4": {
@@ -57,5 +62,7 @@
         "allow-plugins": {
             "symfony/runtime": true
         }
-    }
+    },
+    "minimum-stability": "dev",
+    "prefer-stable": true
 }

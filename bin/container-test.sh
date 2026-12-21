@@ -40,7 +40,7 @@ esac
 
 IMAGE="$(./bin/build-image.sh)"
 # The release before this one, for the rolling update. Set it to the newest release tag after each release.
-PREVIOUS_RELEASE=0.6.0
+PREVIOUS_RELEASE=0.7.0
 PREVIOUS_IMAGE="$(./bin/build-image.sh "$PREVIOUS_RELEASE")"
 if [ "$IMAGE" = "$PREVIOUS_IMAGE" ]; then
     echo "The image of this package and the image of the release $PREVIOUS_RELEASE have one name." >&2
@@ -49,7 +49,7 @@ fi
 
 # The example merchant application. COMPOSER_AUTH, when it is set, is a build secret; it is not stored in
 # the image.
-MERCHANT_SERVER_REF=0.2.0
+MERCHANT_SERVER_REF=sprint-11-user
 MERCHANT_IMAGE=oxid-nova/merchant-server:container-test
 if [ -n "${COMPOSER_AUTH:-}" ]; then
     set -- --secret id=composer_auth,env=COMPOSER_AUTH
@@ -146,7 +146,7 @@ check() {
     shift
     if "$@" >"$LOG.out" 2>&1; then
         echo "[PASS] $name"
-        benches="KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|DeliveryLagBench|Catalog[A-Za-z]+Bench"
+        benches="KernelOverheadBench|AuthOverheadBench|OutboxThroughputBench|DeliveryLagBench|Catalog[A-Za-z]+Bench|User[A-Za-z]+Bench"
         grep -E "^ *($benches|workers|events|seeded [a-z]+):" "$LOG.out" || true
         return 0
     fi
@@ -275,7 +275,7 @@ module_gets_its_client_and_its_signing_key() {
     MERCHANT_KEYS="$WORK/merchant-keys-$ENGINE-$TRANSPORT"
     mkdir -p "$MERCHANT_KEYS" && chmod 755 "$MERCHANT_KEYS"
     runtime vendor/bin/kernel client:create state-log /run/platform/tls/state-log.pem \
-        --scope=plugins:read --scope=catalog:read --plugin=acme/state-log \
+        --scope=plugins:read --scope=catalog:read --scope=customers:read --plugin=acme/state-log \
         && runtime vendor/bin/kernel plugin:signing-key acme/state-log | grep -E '^[0-9a-f]{64}$' \
             >"$MERCHANT_KEYS/acme.state-log.key" \
         && chmod 644 "$MERCHANT_KEYS/acme.state-log.key" \
@@ -333,14 +333,14 @@ merchant_application_has_no_failure() {
 
 operator_client_is_created() {
     runtime vendor/bin/kernel client:create operator /run/platform/tls/operator.pem \
-        --scope=plugins:read --scope=plugins:write --scope=catalog:read
+        --scope=plugins:read --scope=plugins:write --scope=catalog:read --scope=customers:read
 }
 
 clients_are_created() {
     operator_client_is_created \
         && runtime vendor/bin/kernel client:create auditor /run/platform/tls/auditor.pem --scope=audit:read \
         && runtime vendor/bin/kernel client:create reader /run/platform/tls/reader.pem \
-            --scope=plugins:read --scope=catalog:read --scope=orders:read \
+            --scope=plugins:read --scope=catalog:read --scope=customers:read --scope=orders:read \
         && runtime vendor/bin/kernel client:create module /run/platform/tls/module.pem \
             --scope=plugins:read --plugin=acme/lifecycle \
         && runtime vendor/bin/kernel client:create bench-module /run/platform/tls/bench-module.pem \
@@ -412,6 +412,15 @@ bench_data_is_seeded() { sql <"tests/Benchmark/seed.$ENGINE.sql"; }
 test_catalog_is_written() { sql <tests/Container/catalog.sql; }
 
 catalog_bench_data_is_seeded() { sql <"tests/CatalogBenchmark/seed.$ENGINE.sql"; }
+
+# No operation registers a user yet: the script writes the rows that the container suite reads.
+test_users_are_written() { sql <tests/Container/users.sql; }
+
+user_bench_data_is_seeded() { sql <"tests/UserBenchmark/seed.$ENGINE.sql"; }
+
+# The module interface on the seeded users, in the runtime container: the script reads users by their
+# e-mail address and registers users, and fails above a budget.
+user_module_is_inside_its_budgets() { runtime php <tests/UserBenchmark/module-bench.php; }
 
 # The suites changed the state of plugins. Each change is an event, and the workers took each one out of
 # the place of its transport: the Messenger table (each row processed), or the outbox table (each row
@@ -596,14 +605,15 @@ migrations_end_before_the_first_worker_starts() {
 }
 
 # The container runs with the default worker settings: two workers for each CPU core, a restart after each
-# 500 requests. This run sends about 7,500 requests, so not more than sixteen workers restart.
+# 500 requests. A run with the catalog and user benchmarks sends about 9,000 requests, so not more than
+# twenty workers restart.
 # A boot for each request would give thousands.
 kernel_boots_one_time_for_each_worker_start() {
     workers="$(($(runtime nproc) * 2))"
     compose logs --no-color --no-log-prefix "runtime-$ENGINE" >"$LOG" 2>&1
     boots="$(grep -c "worker started" "$LOG")"
     echo "workers: $workers, kernel boots: $boots"
-    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 16))"
+    test "$boots" -ge "$workers" && test "$boots" -le "$((workers + 20))"
 }
 
 stops_without_an_error() {
@@ -653,6 +663,7 @@ for ENGINE in $ENGINES; do
         check "$RUN: event receiver refuses a client without a certificate" \
             receiver_refuses_a_client_without_a_certificate
         check "$RUN: test catalog is written" test_catalog_is_written
+        check "$RUN: test users are written" test_users_are_written
         check "$RUN: container suite" phpunit_suite Container
         check "$RUN: merchant SDK registers the module; a second run changes nothing" \
             merchant_module_is_registered_one_time
@@ -670,6 +681,10 @@ for ENGINE in $ENGINES; do
         if [ "$TRANSPORT" = "doctrine" ]; then
             check "$RUN: 2,000,000 products and 20,000 categories for the benchmark" catalog_bench_data_is_seeded
             check "$RUN: catalog benchmark" phpunit_suite CatalogBenchmark
+            check "$RUN: 5,000,000 users, 10,000,000 addresses and 1,000 groups for the benchmark" \
+                user_bench_data_is_seeded
+            check "$RUN: user benchmark" phpunit_suite UserBenchmark
+            check "$RUN: user module is inside its budgets" user_module_is_inside_its_budgets
         fi
         if [ "$TRANSPORT" = "amqp" ]; then
             check "$RUN: no event has two deliveries for one plugin" no_event_is_relayed_two_times
