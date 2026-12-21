@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "b2237a8cede11612482c06566849b8aa",
+    "content-hash": "5d85ab10fa97f41e0c10e685e7c45e24",
     "packages": [
         {
             "name": "doctrine/dbal",
@@ -554,22 +554,22 @@
         },
         {
             "name": "oxid-nova/domain-catalog",
-            "version": "dev-sprint-10-catalog",
+            "version": "0.1.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/domain-catalog.git",
-                "reference": "c059d4009dd968d8d4dd03efcb94cea3eb5306ab"
+                "reference": "383198f3f018d30a46f7ffb672d65ec699db23e3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/domain-catalog/zipball/c059d4009dd968d8d4dd03efcb94cea3eb5306ab",
-                "reference": "c059d4009dd968d8d4dd03efcb94cea3eb5306ab",
+                "url": "https://api.github.com/repos/oxid-nova/domain-catalog/zipball/383198f3f018d30a46f7ffb672d65ec699db23e3",
+                "reference": "383198f3f018d30a46f7ffb672d65ec699db23e3",
                 "shasum": ""
             },
             "require": {
                 "doctrine/dbal": "^4.6",
                 "doctrine/migrations": "^3.10",
-                "oxid-nova/kernel-contracts": "dev-sprint-10-catalog as 0.3.0",
+                "oxid-nova/kernel-contracts": "^0.3",
                 "php": "^8.4",
                 "symfony/dependency-injection": "^7.4 || ^8.0"
             },
@@ -618,23 +618,23 @@
             ],
             "description": "Domain module catalog: products and categories, and the catalog operations of the public API.",
             "support": {
-                "source": "https://github.com/oxid-nova/domain-catalog/tree/sprint-10-catalog",
+                "source": "https://github.com/oxid-nova/domain-catalog/tree/0.1.0",
                 "issues": "https://github.com/oxid-nova/domain-catalog/issues"
             },
-            "time": "2026-12-21T10:08:20+00:00"
+            "time": "2026-12-21T13:08:25+00:00"
         },
         {
             "name": "oxid-nova/kernel",
-            "version": "dev-sprint-10-catalog",
+            "version": "0.7.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel.git",
-                "reference": "dd2c963f4d341ed7ecb11957244f3fa6b3f7defb"
+                "reference": "b02bb03ee2e1c9f36a798615996bddbc0749a1a2"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/dd2c963f4d341ed7ecb11957244f3fa6b3f7defb",
-                "reference": "dd2c963f4d341ed7ecb11957244f3fa6b3f7defb",
+                "url": "https://api.github.com/repos/oxid-nova/kernel/zipball/b02bb03ee2e1c9f36a798615996bddbc0749a1a2",
+                "reference": "b02bb03ee2e1c9f36a798615996bddbc0749a1a2",
                 "shasum": ""
             },
             "require": {
@@ -643,7 +643,7 @@
                 "ext-amqp": "*",
                 "ext-pcntl": "*",
                 "ext-sodium": "*",
-                "oxid-nova/kernel-contracts": "dev-sprint-10-catalog as 0.3.0",
+                "oxid-nova/kernel-contracts": "^0.3",
                 "oxid-nova/platform-contracts": "^1.5",
                 "php": "^8.4",
                 "symfony/amqp-messenger": "^7.4",
@@ -701,23 +701,23 @@
             ],
             "description": "Tier 1 of the commerce platform: API gateway, authentication, plugin registry, hook router, event bus adapter and DI container. No business logic.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel/tree/sprint-10-catalog",
+                "source": "https://github.com/oxid-nova/kernel/tree/0.7.0",
                 "issues": "https://github.com/oxid-nova/kernel/issues"
             },
-            "time": "2026-12-21T10:20:26+00:00"
+            "time": "2026-12-21T13:18:36+00:00"
         },
         {
             "name": "oxid-nova/kernel-contracts",
-            "version": "dev-sprint-10-catalog",
+            "version": "0.3.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/kernel-contracts.git",
-                "reference": "196552933f19543da5efff22fb72c030a067aec7"
+                "reference": "2663c093e5d8593f05de4a1cc9177dadedf5507a"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/196552933f19543da5efff22fb72c030a067aec7",
-                "reference": "196552933f19543da5efff22fb72c030a067aec7",
+                "url": "https://api.github.com/repos/oxid-nova/kernel-contracts/zipball/2663c093e5d8593f05de4a1cc9177dadedf5507a",
+                "reference": "2663c093e5d8593f05de4a1cc9177dadedf5507a",
                 "shasum": ""
             },
             "require": {
@@ -765,10 +765,10 @@
             ],
             "description": "PHP interfaces between the kernel and the domain modules.",
             "support": {
-                "source": "https://github.com/oxid-nova/kernel-contracts/tree/sprint-10-catalog",
+                "source": "https://github.com/oxid-nova/kernel-contracts/tree/0.3.0",
                 "issues": "https://github.com/oxid-nova/kernel-contracts/issues"
             },
-            "time": "2026-12-21T09:35:03+00:00"
+            "time": "2026-12-21T12:59:34+00:00"
         },
         {
             "name": "oxid-nova/platform-contracts",
@@ -6378,26 +6378,10 @@
             "published-time": "2025-12-08T11:19:39+00:00"
         }
     ],
-    "aliases": [
-        {
-            "package": "oxid-nova/domain-catalog",
-            "version": "dev-sprint-10-catalog",
-            "alias": "0.1.0",
-            "alias_normalized": "0.1.0.0"
-        },
-        {
-            "package": "oxid-nova/kernel",
-            "version": "dev-sprint-10-catalog",
-            "alias": "0.7.0",
-            "alias_normalized": "0.7.0.0"
-        }
-    ],
-    "minimum-stability": "dev",
-    "stability-flags": {
-        "oxid-nova/domain-catalog": 20,
-        "oxid-nova/kernel": 20
-    },
-    "prefer-stable": true,
+    "aliases": [],
+    "minimum-stability": "stable",
+    "stability-flags": {},
+    "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
         "php": "^8.4"

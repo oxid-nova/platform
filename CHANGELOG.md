@@ -2,7 +2,7 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
-## 0.7.0 — unreleased
+## 0.7.0 — 2026-12-21
 
 The runtime image has the first domain module: the catalog (`oxid-nova/domain-catalog` 0.1.0) on kernel 0.7.0.
 The image is `oxid-nova/platform:0.7.0-d0.1.0`, and `GET /v1/health` names `domain_version`.

@@ -27,8 +27,8 @@
     ],
     "require": {
         "php": "^8.4",
-        "oxid-nova/domain-catalog": "dev-sprint-10-catalog as 0.1.0",
-        "oxid-nova/kernel": "dev-sprint-10-catalog as 0.7.0"
+        "oxid-nova/domain-catalog": "^0.1",
+        "oxid-nova/kernel": "^0.7"
     },
     "require-dev": {
         "oxid-nova/platform-contracts": "^1.5",
@@ -52,8 +52,6 @@
         "boundaries": "pre-commit-check --gate=boundaries",
         "test": "pre-commit-check --gate=unit --gate=integration"
     },
-    "minimum-stability": "dev",
-    "prefer-stable": true,
     "config": {
         "sort-packages": true,
         "allow-plugins": {
