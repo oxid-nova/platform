@@ -629,12 +629,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/oxid-nova/domain-user.git",
-                "reference": "afde170b24e24b8eab69e917f5dbe58b20e51aca"
+                "reference": "2766e882a4d01e1756e5efdaf834837c8cfe6536"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/oxid-nova/domain-user/zipball/afde170b24e24b8eab69e917f5dbe58b20e51aca",
-                "reference": "afde170b24e24b8eab69e917f5dbe58b20e51aca",
+                "url": "https://api.github.com/repos/oxid-nova/domain-user/zipball/2766e882a4d01e1756e5efdaf834837c8cfe6536",
+                "reference": "2766e882a4d01e1756e5efdaf834837c8cfe6536",
                 "shasum": ""
             },
             "require": {
@@ -692,7 +692,7 @@
                 "source": "https://github.com/oxid-nova/domain-user/tree/sprint-11-user",
                 "issues": "https://github.com/oxid-nova/domain-user/issues"
             },
-            "time": "2026-12-21T15:51:09+00:00"
+            "time": "2026-12-21T18:35:57+00:00"
         },
         {
             "name": "oxid-nova/kernel",
