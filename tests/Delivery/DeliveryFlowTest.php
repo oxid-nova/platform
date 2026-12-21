@@ -69,6 +69,22 @@ final class DeliveryFlowTest extends TestCase
         self::assertNull(MerchantServer::product('TEST-NO-SUCH-SKU'));
     }
 
+    /**
+     * The merchant application reads a customer through the merchant SDK (scope "customers:read") and shows
+     * it without personal data. "bin/container-test.sh" wrote the test users.
+     */
+    public function testEnabledModuleReadsACustomer(): void
+    {
+        self::assertSame([
+            'id' => 'aaaaaaaaaaaaaaaaaaaaaaaaaaaa0001',
+            'email_domain' => 'example.com',
+            'customer_group' => 'test-b2b',
+            'active' => true,
+            'addresses' => 2,
+        ], MerchantServer::customer('aaaaaaaaaaaaaaaaaaaaaaaaaaaa0001'));
+        self::assertNull(MerchantServer::customer('aaaaaaaaaaaaaaaaaaaaaaaaaaaa9999'));
+    }
+
     #[Depends('testEnabledModuleGetsTheStateChangesInOrderAndReadsThePluginThroughTheApi')]
     public function testDisabledModuleGetsItsKeptEventsAfterTheEnable(): void
     {

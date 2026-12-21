@@ -60,16 +60,32 @@ final class MerchantServer
      */
     public static function product(string $sku): ?array
     {
-        [$status, $body] = self::get('/products/' . rawurlencode($sku));
-        $product = json_decode($body, true);
+        return self::view('/products/' . rawurlencode($sku));
+    }
+
+    /**
+     * @return array<array-key, mixed>|null the customer as the application shows it; null when it answers 404
+     */
+    public static function customer(string $id): ?array
+    {
+        return self::view('/customers/' . rawurlencode($id));
+    }
+
+    /**
+     * @return array<array-key, mixed>|null what the application shows of the platform; null when it answers 404
+     */
+    private static function view(string $path): ?array
+    {
+        [$status, $body] = self::get($path);
+        $view = json_decode($body, true);
         if ($status === 404) {
             return null;
         }
-        if ($status !== 200 || !is_array($product)) {
-            throw new RuntimeException('The merchant application does not show the product: status ' . $status);
+        if ($status !== 200 || !is_array($view)) {
+            throw new RuntimeException('The merchant application does not show ' . $path . ': status ' . $status);
         }
 
-        return $product;
+        return $view;
     }
 
     /**

@@ -1,0 +1,8 @@
+{
+    "name": "UserReadBench",
+    "engine": "postgresql",
+    "transport": "doctrine",
+    "value": 3.212,
+    "unit": "ms",
+    "budget": 20.0
+}

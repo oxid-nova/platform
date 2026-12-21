@@ -13,7 +13,7 @@
         <testsuite name="Integration">
             <directory>tests/Integration</directory>
         </testsuite>
-        <!-- These three suites need the running image. Run them with bin/container-test.sh, not with the gate. -->
+        <!-- These suites need the running image. Run them with bin/container-test.sh, not with the gate. -->
         <testsuite name="Container">
             <directory>tests/Container</directory>
         </testsuite>
@@ -27,6 +27,10 @@
         <!-- On the seeded catalog of 2,000,000 products; one time for each engine. -->
         <testsuite name="CatalogBenchmark">
             <directory suffix="Bench.php">tests/CatalogBenchmark</directory>
+        </testsuite>
+        <!-- On the seeded 5,000,000 users; one time for each engine. -->
+        <testsuite name="UserBenchmark">
+            <directory suffix="Bench.php">tests/UserBenchmark</directory>
         </testsuite>
         <testsuite name="Benchmark">
             <directory suffix="Bench.php">tests/Benchmark</directory>

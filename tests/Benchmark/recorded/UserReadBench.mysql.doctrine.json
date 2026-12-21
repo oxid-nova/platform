@@ -1,0 +1,8 @@
+{
+    "name": "UserReadBench",
+    "engine": "mysql",
+    "transport": "doctrine",
+    "value": 4.715,
+    "unit": "ms",
+    "budget": 20.0
+}

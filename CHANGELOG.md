@@ -2,6 +2,25 @@
 
 All changes of `oxid-nova/platform` that ship. Versions follow semantic versioning.
 
+## 0.8.0 — unreleased
+
+The runtime image has the second domain module: users (`oxid-nova/domain-user` 0.2.0) next to the catalog
+(`oxid-nova/domain-catalog` 0.2.0), on kernel 0.8.0. The image is `oxid-nova/platform:0.8.0-d0.2.0`.
+
+- **New:** `GET /v1/customers/{customerId}` (scope `customers:read`). No operation creates a user yet: the
+  storefront API is a later sprint.
+- **Changed:** the kernel checks the path and query parameters of a request against the contract. A parameter
+  that the contract refuses is a 400 that names it. `GET /v1/audit-log` answers 400, not 422, for a `limit`,
+  `since` or `cursor` that is not valid.
+- Seven new tables `user_*`. A node of 0.7.0 does not read them: rolling update and rollback work.
+- Container tests of the operation against the contract and through the merchant application
+  (`merchant-server` 0.3.0 reads a customer with the SDK).
+- `UserReadBench` on 5,000,000 users, 10,000,000 addresses and 1,000 groups (`tests/UserBenchmark`, one run for
+  each engine). Budgets, provisional: one customer by ID p95 20 ms through the API; in the database a user by
+  e-mail address p95 5 ms and a registration with its Argon2id hash p95 250 ms (`module-bench.php`, measured
+  in the runtime container).
+- `PREVIOUS_RELEASE` of the container test is 0.7.0.
+
 ## 0.7.0 — 2026-12-21
 
 The runtime image has the first domain module: the catalog (`oxid-nova/domain-catalog` 0.1.0) on kernel 0.7.0.
