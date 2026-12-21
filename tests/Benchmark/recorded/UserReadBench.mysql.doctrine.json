@@ -2,7 +2,7 @@
     "name": "UserReadBench",
     "engine": "mysql",
     "transport": "doctrine",
-    "value": 2.873,
+    "value": 4.715,
     "unit": "ms",
     "budget": 20.0
 }
